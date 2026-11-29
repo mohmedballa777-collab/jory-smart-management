@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { Alert, Share, Text, TextInput, View, Pressable, ActivityIndicator } from "react-native";
-import * as Contacts from "expo-contacts/legacy";
+import * as Contacts from "expo-contacts";
 
 const colors = { ink:"#172B4D", muted:"#667085", brand:"#176B55", pale:"#EAF4EF", line:"#E7EBEF", white:"#FFFFFF", red:"#B54747" };
 
