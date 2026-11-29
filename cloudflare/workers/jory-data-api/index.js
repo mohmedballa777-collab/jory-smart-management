@@ -49,13 +49,14 @@ export default { async fetch(request,env) {
     const currentRevision=current?Number(current.revision):0;
     if(Number(body.expected_revision)!==currentRevision) return json({error:"REVISION_CONFLICT",current_revision:currentRevision},409);
     const next=currentRevision+1;
+    const updatedAt=new Date().toISOString();
     if(current) {
-      const saved=await env.DB.prepare("UPDATE jory_business_data SET data=?,revision=?,updated_by=?,updated_at=? WHERE organization_id=? AND revision=?").bind(JSON.stringify(body.data),next,user.id,new Date().toISOString(),org,currentRevision).run();
+      const saved=await env.DB.prepare("UPDATE jory_business_data SET data=?,revision=?,updated_by=?,updated_at=? WHERE organization_id=? AND revision=?").bind(JSON.stringify(body.data),next,user.id,updatedAt,org,currentRevision).run();
       if((saved.meta?.changes||0)!==1) return json({error:"REVISION_CONFLICT"},409);
     } else {
-      await env.DB.prepare("INSERT INTO jory_business_data (organization_id,data,revision,updated_by,updated_at) VALUES (?,?,?,?,?)").bind(org,JSON.stringify(body.data),next,user.id,new Date().toISOString()).run();
+      await env.DB.prepare("INSERT INTO jory_business_data (organization_id,data,revision,updated_by,updated_at) VALUES (?,?,?,?,?)").bind(org,JSON.stringify(body.data),next,user.id,updatedAt).run();
     }
-    return json({success:true,revision:next,updated_at:new Date().toISOString()});
+    return json({success:true,revision:next,updated_at:updatedAt});
   }
   if(WRITE_BLOCKED.has(resource)) return json({error:"WRITE_NOT_ALLOWED"},403);
   const columns=await env.DB.prepare("PRAGMA table_info("+resource+")").all();
