@@ -19,6 +19,17 @@ const DEPARTMENTS = [
   ["الإدارة العامة","🏢"],["الإدارة المالية","💰"],["المشروعات والتشغيل","⚙️"],["المبيعات والتسويق","🛒"],
   ["المخازن والمشتريات","📦"],["الجودة والسلامة","🧪"],["المعمل الافتراضي","🔬"],["التطوير والتقنية","🤖"],["الشؤون الشخصية","🎯"]
 ];
+const DEPARTMENT_LINKS = {
+  "الإدارة العامة":[["أداء الإدارات","📊"],["المهام","✅"],["التقارير","📈"]],
+  "الإدارة المالية":[["المبيعات","🛒"],["المصروفات","💸"],["الخزينة","💰"],["التقارير","📊"]],
+  "المشروعات والتشغيل":[["الإنتاج","🏭"],["المخزون","📦"],["المهام","✅"],["متابعة TRUST","🧼"]],
+  "المبيعات والتسويق":[["المبيعات","🛒"],["العملاء","👥"],["جهات الاتصال","☎️"]],
+  "المخازن والمشتريات":[["المخزون","📦"],["المشتريات","🛍️"],["الموردون","🚚"]],
+  "الجودة والسلامة":[["الجودة","🧪"],["التقارير","📊"]],
+  "المعمل الافتراضي":[["المعمل الافتراضي","🔬"],["الجودة","🧪"]],
+  "التطوير والتقنية":[["المساعد الذكي","🤖"],["الإعدادات","⚙️"]],
+  "الشؤون الشخصية":[["الموظفون والرواتب","👥"],["المهام","✅"]]
+};
 const INITIAL = { sales:[], expenses:[], stock:[], purchases:[], productions:[], recipes:[], qualityChecks:[], movements:[], customers:[], receipts:[], staff:[], attendance:[], payrollPayments:[], tasks:[], labExperiments:[], users:[{id:"owner",name:"محمد مصطفى بله",role:"مدير عام"}], project:"TRUST - الصابون" };
 const PERMISSION_SCREENS = ["الرئيسية","المبيعات","المصروفات","المخزون","المشتريات","الإنتاج","الجودة","الخزينة","متابعة TRUST","الموظفون والرواتب","المهام","التقارير","أداء الإدارات","العملاء","جهات الاتصال","الموردون","المعمل الافتراضي","المستخدمون","الإعدادات"];
 const money = n => (Number(n)||0).toLocaleString("en-US") + " ج.س";
@@ -1663,7 +1674,11 @@ export default function App() {
     </> : <Text style={s.hint}>إعدادات المؤسسة والنسخ الاحتياطي متاحة للمالك والمدير الإداري فقط.</Text>}
   </>;
 
-  const deptScreen = <Card><Text style={s.cardTitle}>{screen}</Text><Text style={s.body}>تم إنشاء مدخل لهذا القسم ضمن الهيكل الإداري لجوري. وظائفه التفصيلية ستُبنى على مراحل، مع ربطها بقاعدة البيانات والصلاحيات.</Text></Card>;
+  const deptScreen = <>
+    <Card><Text style={s.cardTitle}>{screen}</Text><Text style={s.body}>المساحة التشغيلية الخاصة بالإدارة. اختر الوظيفة المطلوبة للوصول مباشرة إلى شاشتها داخل جوري.</Text></Card>
+    <Section>وظائف الإدارة</Section>
+    <View style={s.quickGrid}>{(DEPARTMENT_LINKS[screen]||[]).map(([target,icon])=><Pressable key={target} style={s.quick} onPress={()=>go(target)}><View style={s.quickIconWrap}><Text style={s.quickIcon}>{icon}</Text></View><Text style={s.quickTitle}>{target}</Text><Text style={s.quickArrow}>‹</Text></Pressable>)}</View>
+  </>;
 
   if(loading || (!OFFLINE_MODE && isSupabaseConfigured && (!authReady || membershipLoading))) return <SafeAreaView style={s.safe}><ActivityIndicator style={{marginTop:80}} size="large" color={C.brand}/><Text style={s.loading}>جارٍ تجهيز جوري...</Text></SafeAreaView>;
 
