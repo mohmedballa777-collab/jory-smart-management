@@ -1364,7 +1364,8 @@ export default function App() {
 
   const canManageOrganization = OFFLINE_MODE || !isSupabaseConfigured || ["owner","admin"].includes(organizationRole);
   const canOpenScreen = value => {
-    if(value==="الإعدادات" || value==="الإدارات" || DEPARTMENTS.some(([name])=>name===value)) return true;
+    if(value==="الإعدادات" || value==="الإدارات" || value==="المطور" || DEPARTMENTS.some(([name])=>name===value)) return true;
+    if(value==="ملخص الأداء" || value==="التقارير" || value==="المعمل الافتراضي") return canManageOrganization || organizationRole==="viewer";
     if(canManageOrganization || organizationRole==="viewer") return true;
     if(organizationRole==="supervisor") return ["الرئيسية","الإدارات","المبيعات","المخزون","الإنتاج"].includes(value);
     if(organizationRole==="employee") return ["الرئيسية","الإدارات","المبيعات"].includes(value);
@@ -1381,7 +1382,16 @@ export default function App() {
     }
     setScreen(value); setName(""); setAmount(""); setQuantity(""); setNote("");
   };
-  const header = <View style={s.header}>
+  const header = screen==="الرئيسية" ? <View style={[s.header,s.homeHeader]}>
+    <View style={s.homeHeaderIdentity}>
+      <Text style={s.brand}>جــوري</Text>
+      <Text style={s.homeTagline}>الإدارة الذكية</Text>
+      <Text style={s.tagline}>معامل جوري للصناعات المتعددة</Text>
+    </View>
+    <View style={s.homeLogo}>
+      {BRAND_LOGO ? <Image source={BRAND_LOGO} style={s.logoImage} resizeMode="contain"/> : <Text style={s.logoText}>ج</Text>}
+    </View>
+  </View> : <View style={s.header}>
     <View style={s.headerIdentity}>
       <Text style={s.brand}>جــوري</Text>
       <Text style={s.tagline}>معامل جوري للصناعات المتعددة</Text>
@@ -1392,56 +1402,39 @@ export default function App() {
     </View>
   </View>;
 
-  const recentActivity = [
-    ...(data.sales||[]).map(x=>({...x,activityType:"بيع",activityIcon:"🛒",activityAmount:x.amount})),
-    ...(data.expenses||[]).map(x=>({...x,activityType:"مصروف",activityIcon:"💸",activityAmount:x.amount})),
-    ...(data.purchases||[]).map(x=>({...x,activityType:"مشتريات",activityIcon:"📦",activityAmount:x.totalCost})),
-    ...(data.productions||[]).map(x=>({...x,activityType:"إنتاج",activityIcon:"🏭",activityAmount:x.outputQuantity,activityUnit:"وحدة"}))
-  ].sort((a,b)=>new Date(b.date||0)-new Date(a.date||0)).slice(0,5);
+  const homeTiles = [
+    {title:"الإدارات",subtitle:"إدارات وأقسام المؤسسة",icon:"🏢",target:"الإدارات"},
+    {title:"ملخص الأداء",subtitle:"المؤشرات والنتائج",icon:"📊",target:"ملخص الأداء"},
+    {title:"المعمل",subtitle:"الغذائي والكيميائي",icon:"🔬",target:"المعمل الافتراضي"},
+    {title:"التقارير",subtitle:"التقارير والتحليلات",icon:"📈",target:"التقارير"},
+    {title:"الإعدادات",subtitle:"إعدادات وتخصيص النظام",icon:"⚙️",target:"الإعدادات"},
+    {title:"المطور",subtitle:"بيانات المطور",icon:"👨‍💻",target:"المطور"}
+  ];
+  const home = <View style={s.homeGrid}>
+    {homeTiles.filter(item=>canOpenScreen(item.target)).map((item,index)=><Pressable key={item.target} style={s.homeTile} onPress={()=>go(item.target)}>
+      <View style={s.homeTileTop}><Text style={s.homeTileNumber}>{String(index+1).padStart(2,"0")}</Text><View style={s.homeTileIcon}><Text style={s.homeTileIconText}>{item.icon}</Text></View></View>
+      <Text style={s.homeTileTitle}>{item.title}</Text><Text style={s.homeTileSubtitle}>{item.subtitle}</Text>
+    </Pressable>)}
+    {operationalError?<Text style={[s.status,{color:C.red,backgroundColor:C.errorBg,padding:10,borderRadius:10}]}>{operationalError}</Text>:null}
+  </View>;
 
-  const home = <>
-    <View style={s.hero}>
-      <View style={s.heroTopLine}>
-        <Text style={s.heroEyebrow}>لوحة التحكم الرئيسية</Text>
-        <View style={s.syncPill}><View style={s.syncDot}/><Text style={s.syncText}>{organizationId?"متصل بالمؤسسة":"الوضع المحلي"}</Text></View>
-      </View>
-      <Text style={s.heroTitle}>أهلاً بك في جوري</Text>
-      <Text style={s.heroSub}>إدارة أعمالك.. بصورة أوضح وقرار أسرع</Text>
-      <Text style={s.heroCaption}>{organizationRole==="employee"?"صلاحية الموظف • تسجيل المبيعات فقط":organizationRole==="supervisor"?"صلاحية المشرف • المبيعات والمخزون والإنتاج":organizationRole==="viewer"?"وضع المشاهدة • دون تعديل":"معاً.. نحو نجاح أكبر"}</Text>
-      {operationalError?<Text style={[s.status,{color:C.red,backgroundColor:C.errorBg,padding:10,borderRadius:10}]}>{operationalError}</Text>:null}
-      {["supervisor","employee","viewer"].includes(organizationRole)&&!operationalReady&&!operationalError?<Text style={s.hint}>جارٍ تحميل بيانات المؤسسة من السحابة...</Text>:null}
-    </View>
-
-    <View style={s.sectionHeading}><Section>ملخص الأداء اليوم</Section><Text style={s.dateLabel}>{new Date().toLocaleDateString("ar",{weekday:"long",day:"numeric",month:"long"})}</Text></View>
+  const performanceScreen = <>
+    <View style={s.sectionHeading}><Section>مؤشرات الأداء اليومية</Section><Text style={s.dateLabel}>{new Date().toLocaleDateString("ar",{weekday:"long",day:"numeric",month:"long"})}</Text></View>
     <View style={s.dashboardGrid}>
       <View style={s.dashboardMetric}><Text style={s.metricLabel}>مبيعات اليوم</Text><Text style={s.metricValue}>{money(dailyReport.sales)}</Text><Text style={s.metricFoot}>{dailyReport.salesCount} عملية بيع</Text></View>
       <View style={s.dashboardMetric}><Text style={s.metricLabel}>مصروفات اليوم</Text><Text style={s.metricValue}>{money(dailyReport.expenses)}</Text><Text style={s.metricFoot}>{dailyReport.expenseCount} عملية</Text></View>
-      {canManageOrganization||organizationRole==="viewer" ? <>
-        <View style={s.dashboardMetric}><Text style={s.metricLabel}>صافي اليوم التقديري</Text><Text style={[s.metricValue,{color:dailyReport.net>=0?C.brand:C.red}]}>{money(dailyReport.net)}</Text><Text style={s.metricFoot}>بعد التكلفة والمصروفات المسجلة</Text></View>
-        <View style={s.dashboardMetric}><Text style={s.metricLabel}>أصناف المخزون</Text><Text style={s.metricValue}>{data.stock.length}</Text><Text style={s.metricFoot}>صنف مسجل</Text></View>
-      </> : <View style={s.dashboardMetric}><Text style={s.metricLabel}>أصناف المخزون</Text><Text style={s.metricValue}>{data.stock.length}</Text><Text style={s.metricFoot}>صنف مسجل</Text></View>}
+      <View style={s.dashboardMetric}><Text style={s.metricLabel}>صافي اليوم التقديري</Text><Text style={[s.metricValue,{color:dailyReport.net>=0?C.brand:C.red}]}>{money(dailyReport.net)}</Text><Text style={s.metricFoot}>بعد التكلفة والمصروفات المسجلة</Text></View>
+      <View style={s.dashboardMetric}><Text style={s.metricLabel}>أصناف المخزون</Text><Text style={s.metricValue}>{(data.stock||[]).length}</Text><Text style={s.metricFoot}>صنف مسجل</Text></View>
+      <View style={s.dashboardMetric}><Text style={s.metricLabel}>الإنتاج المسجل</Text><Text style={s.metricValue}>{(data.productions||[]).length}</Text><Text style={s.metricFoot}>عملية إنتاج</Text></View>
+      <View style={s.dashboardMetric}><Text style={s.metricLabel}>فحوصات الجودة</Text><Text style={s.metricValue}>{(data.qualityChecks||[]).length}</Text><Text style={s.metricFoot}>فحص مسجل</Text></View>
     </View>
+    <Card><Text style={s.body}>تعرض هذه المؤشرات البيانات المسجلة داخل جوري فقط، وتتغير مع تحديث سجلات التشغيل.</Text></Card>
+  </>;
 
-    <View style={s.sectionHeading}><Section>العمليات السريعة</Section></View>
-    <View style={s.quickGrid}>
-      {[["الإدارات","الإدارات","🏢"],["تسجيل مبيعات","المبيعات","🛒"],["إضافة مشتريات","المشتريات","📦"],["تسجيل مصروفات","المصروفات","💸"],["إدارة المخزون","المخزون","🗃️"],["التجارب المعملية","المعمل الافتراضي","🔬"],["التقارير","التقارير","📊"]].filter(x=>canOpenScreen(x[1])).map(x=><Pressable key={x[1]} style={s.quick} onPress={()=>go(x[1])}><View style={s.quickIconWrap}><Text style={s.quickIcon}>{x[2]}</Text></View><Text style={s.quickTitle}>{x[0]}</Text><Text style={s.quickArrow}>‹</Text></Pressable>)}
-    </View>
-
-    <View style={s.sectionHeading}><Section>النشاط الأخير</Section><Text style={s.activityCount}>{recentActivity.length} سجلات</Text></View>
-    <Card>
-      {recentActivity.length===0?<Empty>لا توجد عمليات حديثة مسجلة.</Empty>:recentActivity.map((item,index)=><View key={item.id||index} style={[s.activityRow,index===recentActivity.length-1&&s.activityLast]}>
-        <View style={s.activityIconWrap}><Text style={s.activityIcon}>{item.activityIcon}</Text></View>
-        <View style={s.activityDetails}><Text style={s.activityTitle}>{item.name||item.productName||item.activityType}</Text><Text style={s.activityMeta}>{item.activityType} • {item.date?new Date(item.date).toLocaleDateString("ar"):""}</Text></View>
-        <Text style={s.activityAmount}>{item.activityType==="إنتاج"?String(item.activityAmount||0)+" وحدة":money(item.activityAmount)}</Text>
-      </View>)}
-    </Card>
-
-    <Card>
-      <View style={s.trustHeading}><Text style={s.trustIcon}>🧼</Text><View style={{flex:1}}><Text style={s.cardTitle}>مشروع TRUST للصابون</Text><Text style={s.hint}>متابعة المبيعات والتشغيل اليومي</Text></View></View>
-      <View style={s.trustStats}><View><Text style={s.metricLabel}>مبيعات اليوم</Text><Text style={s.metricValue}>{money(trustDaySummary.revenue)}</Text></View><Text style={s.trustStatus}>قيد التشغيل</Text></View>
-      <Btn title="فتح لوحة متابعة TRUST" secondary onPress={()=>go("متابعة TRUST")}/>
-    </Card>
-    <Text style={s.disclaimer}>الأرقام المعروضة محسوبة من السجلات المسجلة داخل جوري.</Text>
+  const developerScreen = <>
+    <Card><View style={s.developerIdentity}><View style={s.developerAvatar}><Text style={s.developerAvatarText}>م</Text></View><Text style={s.developerName}>م. محمد مصطفى بله</Text><Text style={s.developerRole}>مهندس تصنيع غذائي وتشغيل صناعي وجودة</Text></View></Card>
+    <Section>بيانات المطور</Section>
+    <Card><Text style={s.cardTitle}>منظومة جوري – الإدارة الذكية</Text><Text style={s.body}>تصميم وتطوير منظومة إدارية متكاملة لمعامل جوري للصناعات المتعددة.</Text><Text style={s.hint}>الهوية: جوري</Text><Text style={s.hint}>الإصدار: إصدار أولي</Text></Card>
   </>;
 
   const customersScreen = <>
@@ -1906,7 +1899,9 @@ export default function App() {
 
   let body=home;
   if(canOpenScreen(screen)) {
-  if(screen==="المبيعات") body=financeScreen("sales","تسجيل المبيعات","سجّل كل عملية بيع، ويمكنك إدخال كمية المنتج.");
+  if(screen==="ملخص الأداء") body=performanceScreen;
+  else if(screen==="المطور") body=developerScreen;
+  else if(screen==="المبيعات") body=financeScreen("sales","تسجيل المبيعات","سجّل كل عملية بيع، ويمكنك إدخال كمية المنتج.");
   else if(screen==="المصروفات") body=financeScreen("expenses","تسجيل المصروفات","سجّل مصروفات التشغيل والمشتريات.");
   else if(screen==="المخزون") body=stockScreen;
   else if(screen==="المشتريات") body=purchasesScreen;
@@ -1933,12 +1928,12 @@ export default function App() {
 
   return <ReadOnlyContext.Provider value={organizationRole==="viewer"}><SafeAreaView style={s.safe}><StatusBar barStyle={appearance==="dark"?"light-content":"dark-content"} backgroundColor={C.bg}/><ScrollView contentContainerStyle={s.page} showsVerticalScrollIndicator={false}>{header}
     {screen!=="الرئيسية"?<View style={s.topNav}><Pressable onPress={()=>go("الرئيسية")}><Text style={s.back}>‹ الرئيسية</Text></Pressable><Text style={s.screenTitle}>{screen}</Text></View>:null}
-    {body}{!OFFLINE_MODE&&isSupabaseConfigured&&authSession?<Pressable onPress={signOut}><Text style={s.delete}>تسجيل الخروج من الحساب السحابي</Text></Pressable>:null}<Text style={s.footer}>جوري • نظام الإدارة الذكية • إصدار أولي</Text>
-  </ScrollView><View style={s.bottom}>{[["الرئيسية","⌂"],["المبيعات","＋"],["المخزون","▦"],["جهات الاتصال","☷"],["الإعدادات","⚙"]].filter(x=>canOpenScreen(x[0])).map(x=><Pressable key={x[0]} onPress={()=>go(x[0])} style={s.tab}><Text style={[s.tabIcon,screen===x[0]&&s.tabOn]}>{x[1]}</Text><Text style={[s.tabText,screen===x[0]&&s.tabOn]}>{x[0]}</Text></Pressable>)}</View></SafeAreaView></ReadOnlyContext.Provider>;
+    {body}{screen!=="الرئيسية"&&!OFFLINE_MODE&&isSupabaseConfigured&&authSession?<Pressable onPress={signOut}><Text style={s.delete}>تسجيل الخروج من الحساب السحابي</Text></Pressable>:null}{screen!=="الرئيسية"?<Text style={s.footer}>جوري • نظام الإدارة الذكية • إصدار أولي</Text>:null}
+  </ScrollView>{screen!=="الرئيسية"?<View style={s.bottom}>{[["الرئيسية","⌂"],["المبيعات","＋"],["المخزون","▦"],["جهات الاتصال","☷"],["الإعدادات","⚙"]].filter(x=>canOpenScreen(x[0])).map(x=><Pressable key={x[0]} onPress={()=>go(x[0])} style={s.tab}><Text style={[s.tabIcon,screen===x[0]&&s.tabOn]}>{x[1]}</Text><Text style={[s.tabText,screen===x[0]&&s.tabOn]}>{x[0]}</Text></Pressable>)}</View>:null}</SafeAreaView></ReadOnlyContext.Provider>;
 }
 
 const makeStyles = () => StyleSheet.create({
- safe:{flex:1,backgroundColor:C.bg},page:{padding:17,paddingBottom:30},header:{flexDirection:"row",justifyContent:"space-between",alignItems:"center",marginBottom:18,paddingTop:5},headerIdentity:{alignItems:"flex-end"},brand:{fontSize:32,fontWeight:"900",color:C.brand,letterSpacing:0.3},tagline:{fontSize:11,color:C.muted,marginTop:2},headerMotto:{fontSize:10,color:C.brand,fontWeight:"700",marginTop:5},logo:{width:54,height:54,borderRadius:18,backgroundColor:C.logoBg,borderWidth:1,borderColor:C.logoBorder,alignItems:"center",justifyContent:"center"},logoText:{fontSize:27,color:C.brand,fontWeight:"900"},logoImage:{width:44,height:44},
+ safe:{flex:1,backgroundColor:C.bg},page:{padding:17,paddingBottom:30},header:{flexDirection:"row",justifyContent:"space-between",alignItems:"center",marginBottom:18,paddingTop:5},headerIdentity:{alignItems:"flex-end"},brand:{fontSize:32,fontWeight:"900",color:C.brand,letterSpacing:0.3},tagline:{fontSize:11,color:C.muted,marginTop:2},headerMotto:{fontSize:10,color:C.brand,fontWeight:"700",marginTop:5},logo:{width:54,height:54,borderRadius:18,backgroundColor:C.logoBg,borderWidth:1,borderColor:C.logoBorder,alignItems:"center",justifyContent:"center"},logoText:{fontSize:27,color:C.brand,fontWeight:"900"},logoImage:{width:44,height:44},homeHeader:{justifyContent:"center",minHeight:104,marginBottom:22,position:"relative"},homeHeaderIdentity:{alignItems:"center",width:"100%"},homeTagline:{fontSize:14,color:C.ink,fontWeight:"800",marginTop:1},homeLogo:{position:"absolute",left:0,top:23,width:48,height:48,borderRadius:16,backgroundColor:C.logoBg,borderWidth:1,borderColor:C.logoBorder,alignItems:"center",justifyContent:"center"},homeGrid:{flexDirection:"row",flexWrap:"wrap",justifyContent:"space-between",marginTop:5},homeTile:{width:"48.5%",minHeight:142,backgroundColor:C.white,borderRadius:20,borderWidth:1,borderColor:C.line,padding:15,marginBottom:12,justifyContent:"space-between",elevation:2},homeTileTop:{flexDirection:"row",justifyContent:"space-between",alignItems:"center"},homeTileNumber:{fontSize:12,color:C.muted,fontWeight:"800"},homeTileIcon:{width:48,height:48,borderRadius:16,backgroundColor:C.pale,alignItems:"center",justifyContent:"center"},homeTileIconText:{fontSize:24},homeTileTitle:{fontSize:16,color:C.ink,fontWeight:"900",textAlign:"right",marginTop:13},homeTileSubtitle:{fontSize:10,color:C.muted,textAlign:"right",marginTop:4},developerIdentity:{alignItems:"center",paddingVertical:12},developerAvatar:{width:76,height:76,borderRadius:25,backgroundColor:C.pale,alignItems:"center",justifyContent:"center",marginBottom:12},developerAvatarText:{fontSize:34,color:C.brand,fontWeight:"900"},developerName:{fontSize:17,color:C.ink,fontWeight:"900"},developerRole:{fontSize:11,color:C.muted,textAlign:"center",marginTop:7},
  topNav:{flexDirection:"row",justifyContent:"space-between",alignItems:"center",marginBottom:14,paddingVertical:8},back:{color:C.brand,fontWeight:"700"},screenTitle:{fontSize:15,color:C.ink,fontWeight:"800"},hero:{backgroundColor:C.hero,borderRadius:23,padding:20,marginBottom:17,overflow:"hidden",borderWidth:1,borderColor:C.heroBorder},heroTopLine:{flexDirection:"row",justifyContent:"space-between",alignItems:"center",marginBottom:20},heroEyebrow:{color:C.heroEyebrow,fontSize:11,fontWeight:"800"},syncPill:{flexDirection:"row",alignItems:"center",backgroundColor:C.syncPill,borderRadius:20,paddingHorizontal:10,paddingVertical:6},syncDot:{width:7,height:7,borderRadius:4,backgroundColor:C.syncDot,marginRight:6},syncText:{color:C.syncText,fontSize:10,fontWeight:"700"},heroTitle:{color:C.heroText,fontSize:24,fontWeight:"900",textAlign:"right"},heroSub:{color:C.heroSub,textAlign:"right",marginTop:8,fontSize:13},heroCaption:{color:C.heroCaption,fontSize:11,textAlign:"right",marginTop:18},sectionHeading:{flexDirection:"row",alignItems:"center",justifyContent:"space-between",marginTop:2},dateLabel:{fontSize:10,color:C.muted,marginTop:13},dashboardGrid:{flexDirection:"row",flexWrap:"wrap",justifyContent:"space-between",marginBottom:5},dashboardMetric:{width:"48.5%",backgroundColor:C.white,borderRadius:17,borderWidth:1,borderColor:C.line,padding:14,marginBottom:10,minHeight:100,justifyContent:"center"},metricFoot:{fontSize:10,color:C.muted,textAlign:"right",marginTop:6},activityCount:{fontSize:10,color:C.muted,marginTop:13},activityRow:{flexDirection:"row",alignItems:"center",paddingVertical:12,borderBottomWidth:1,borderBottomColor:C.line},activityLast:{borderBottomWidth:0},activityIconWrap:{width:38,height:38,borderRadius:13,backgroundColor:C.pale,alignItems:"center",justifyContent:"center",marginRight:10},activityIcon:{fontSize:18},activityDetails:{flex:1},activityTitle:{fontSize:12,color:C.ink,fontWeight:"800",textAlign:"right"},activityMeta:{fontSize:10,color:C.muted,textAlign:"right",marginTop:4},activityAmount:{fontSize:11,color:C.brand,fontWeight:"900",marginLeft:8},trustHeading:{flexDirection:"row",alignItems:"center",gap:10},trustIcon:{fontSize:26},trustStats:{flexDirection:"row",alignItems:"center",justifyContent:"space-between",marginVertical:14},trustStatus:{color:C.brand,backgroundColor:C.pale,borderRadius:20,overflow:"hidden",paddingHorizontal:10,paddingVertical:6,fontSize:10,fontWeight:"800"},disclaimer:{fontSize:9,color:C.muted,textAlign:"center",marginTop:2,marginBottom:8},
  section:{fontSize:16,color:C.ink,fontWeight:"900",textAlign:"right",marginTop:13,marginBottom:10},metrics:{flexDirection:"row",gap:9,marginBottom:9},card:{backgroundColor:C.white,borderWidth:1,borderColor:C.line,borderRadius:18,padding:16,marginBottom:11},metricLabel:{color:C.muted,fontSize:11,textAlign:"right"},metricValue:{fontSize:17,color:C.ink,fontWeight:"800",textAlign:"right",marginTop:8},bigValue:{fontSize:25,fontWeight:"900",textAlign:"right",marginTop:7},hint:{fontSize:10,color:C.muted,textAlign:"right",marginTop:6,lineHeight:16},cardTitle:{fontSize:14,fontWeight:"800",color:C.ink,textAlign:"right"},body:{fontSize:12,color:C.muted,textAlign:"right",lineHeight:20,marginTop:7},status:{color:C.brand,fontSize:11,fontWeight:"800",textAlign:"right",marginTop:9},
  quickGrid:{flexDirection:"row",flexWrap:"wrap",gap:9,marginBottom:6},
