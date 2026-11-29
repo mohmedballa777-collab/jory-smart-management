@@ -152,6 +152,7 @@ export default function App() {
   const [qcDecision,setQcDecision] = useState("مقبول");
   const [qcDefects,setQcDefects] = useState("");
   const [qcNote,setQcNote] = useState("");
+  const [labDiscipline,setLabDiscipline] = useState("");
   const [labTitle,setLabTitle] = useState("");
   const [labType,setLabType] = useState("تطوير تركيبة");
   const [labProduct,setLabProduct] = useState("");
@@ -1068,7 +1069,7 @@ export default function App() {
     if(!labTitle.trim() || !labInputs.trim()) {
       Alert.alert("بيانات التجربة ناقصة","أدخل اسم التجربة والمدخلات أو خطوات العمل."); return;
     }
-    const record={id:"lab-"+Date.now(),title:labTitle.trim(),type:labType,product:labProduct.trim(),inputs:labInputs.trim(),results:labResults.trim(),evidence:labEvidence.trim(),guidance:labGuidance,status:"مسودة",date:stamp()};
+    const record={id:"lab-"+Date.now(),discipline:labDiscipline||"عام",title:labTitle.trim(),type:labType,product:labProduct.trim(),inputs:labInputs.trim(),results:labResults.trim(),evidence:labEvidence.trim(),guidance:labGuidance,status:"مسودة",date:stamp()};
     await persist({...data,labExperiments:[...(data.labExperiments||[]),record]});
     setLabTitle("");setLabProduct("");setLabInputs("");setLabResults("");setLabEvidence("");setLabGuidance("");
     Alert.alert("تم حفظ التجربة","حُفظ سجل المعمل الافتراضي على الجهاز. إذا كانت المزامنة السحابية مهيأة فسيتم رفعه تلقائياً عند توفر الاتصال؛ وإلا يمكنك تأسيسها من إدارة السحابة.");
@@ -1638,35 +1639,47 @@ export default function App() {
         {m.role==="owner" ? <Text style={s.status}>عضوية المالك محمية ولا يمكن تغييرها أو إزالتها من هنا.</Text> : m.role==="admin" && organizationRole!=="owner" ? <Text style={s.status}>إدارة المدير الإداري متاحة للمالك فقط.</Text> : <>
           <Text style={s.label}>تغيير الدور</Text>
           <View style={s.roleRow}>{(organizationRole==="owner"?[{v:"admin",t:"مدير إداري"},{v:"supervisor",t:"مشرف"},{v:"employee",t:"موظف"},{v:"viewer",t:"مشاهدة"}]:[{v:"supervisor",t:"مشرف"},{v:"employee",t:"موظف"},{v:"viewer",t:"مشاهدة"}]).map(x=><Pressable key={x.v} disabled={memberActionBusyId===m.user_id||m.role===x.v} onPress={()=>manageCloudMember(m.user_id,"set_role",x.v)} style={[s.roleChip,m.role===x.v&&s.roleSelected]}><Text style={m.role===x.v?s.roleSelectedText:s.roleText}>{x.t}</Text></Pressable>)}</View>
-          <Btn title={memberActionBusyId===m.user_id?"جارٍ التنفيذ...":"إزالة العضوية"} onPress={()=>confirmRemoveCloudMember(m.user_id)} disabled={memberActionBusyId===m.user_id} secondary/>
-        </>}
-      </View>)}
-    </Card>
+          <Btn title={memberActionBusyId===m.user_id?"جارٍ التنفيذ...":"إزالة العضوية"} onPress={()=>confirmRemoveCloudMember(m.user_id)} disabled={memb  const labScreen = <>
+    <Section>المعمل الافتراضي — بوابة البحث والتطوير</Section>
+    <Text style={s.body}>اختر تخصص المعمل لفتح مساحة مستقلة للتجارب والمواد والمراجع والسجلات.</Text>
+    {!labDiscipline ? <View style={s.departmentGrid}>
+      {[["غذائية","🍎","معمل الصناعات الغذائية","تطوير الأغذية والمشروبات وعمليات التصنيع والتحاليل والجودة والصلاحية."],["كيميائية","⚗️","معمل الصناعات الكيميائية","تطوير التركيبات والصابون والمنظفات والمواد الكيميائية واختبارات الخواص والثبات."]].map(([id,icon,title,desc])=><Pressable key={id} style={s.departmentCard} onPress={()=>setLabDiscipline(id)}>
+        <View style={s.departmentIcon}><Text style={s.departmentIconText}>{icon}</Text></View>
+        <Text style={s.departmentCardTitle}>{title}</Text><Text style={s.body}>{desc}</Text><Text style={s.departmentCardMeta}>دخول المعمل ←</Text>
+      </Pressable>)}
+    </View> : <>
+      <Btn title="‹ العودة إلى نافذتي المعمل" secondary onPress={()=>setLabDiscipline("")}/>
+      <Section>{labDiscipline==="غذائية"?"معمل الصناعات الغذائية":"معمل الصناعات الكيميائية"}</Section>
+      <Text style={s.body}>{labDiscipline==="غذائية"?"يشمل الألبان والعصائر والمخبوزات والسكر والزيوت واللحوم والمعلبات والأغذية المجففة وغيرها.":"يشمل الصابون والمنظفات والمطهرات والدهانات والمواد اللاصقة ومعالجة المياه وغيرها من الصناعات الكيميائية."}</Text>
+      <Card>
+        <Field label="اسم التجربة أو المشروع" value={labTitle} onChange={setLabTitle}/>
+        <Text style={s.label}>نوع العمل</Text><View style={s.roleRow}>{["تطوير تركيبة","محاكاة عملية","تحليل جودة","حساب تكلفة","دراسة صلاحية","مراجعة علمية"].map(v=><Pressable key={v} onPress={()=>setLabType(v)} style={[s.roleChip,labType===v&&s.roleSelected]}><Text style={labType===v?s.roleSelectedText:s.roleText}>{v}</Text></Pressable>)}</View>
+        <Field label="المنتج أو العملية" value={labProduct} onChange={setLabProduct}/>
+        <View style={s.field}><Text style={s.label}>المكونات والمدخلات والافتراضات</Text><TextInput value={labInputs} onChangeText={setLabInputs} multiline numberOfLines={4} placeholder="المادة | الكمية | الوحدة، أو ظروف التشغيل" placeholderTextColor={C.muted} textAlignVertical="top" style={[s.input,{minHeight:95}]}/></View>
+        <View style={s.field}><Text style={s.label}>النتائج والملاحظات</Text><TextInput value={labResults} onChangeText={setLabResults} multiline numberOfLines={4} placeholder="النتائج، الحسابات، الملاحظات والقيود" placeholderTextColor={C.muted} textAlignVertical="top" style={[s.input,{minHeight:95}]}/></View>
+        <Field label="رابط مرجع علمي أو مصدر" value={labEvidence} onChange={setLabEvidence} autoCapitalize="none"/>
+        <Btn title="إعداد خطة التجربة ومراجعة السلامة" secondary onPress={generateLabGuidance}/>
+        {labGuidance?<Card><Text style={s.cardTitle}>خطة العمل الإرشادية المقترحة</Text><Text style={s.body}>{labGuidance}</Text></Card>:null}
+        <Btn title="حفظ التجربة" onPress={addLabExperiment}/>
+      </Card>
+      <Section>مصادر علمية مفتوحة</Section>
+      {(labDiscipline==="غذائية" ? [
+        ["FAOSTAT","بيانات الزراعة والغذاء والإنتاج والتجارة","https://www.fao.org/faostat/"],
+        ["FAO AGRIS","أبحاث علوم الغذاء والزراعة","https://www.fao.org/agris/agris-ods"],
+        ["USDA FoodData Central","تركيب الأغذية والعناصر الغذائية","https://fdc.nal.usda.gov/api-guide/"],
+        ["WHO Food Safety","مراجع سلامة الغذاء والملوثات","https://www.who.int/teams/nutrition-and-food-safety/databases"]
+      ] : [
+        ["PubChem","معلومات المواد الكيميائية وخصائصها","https://pubchem.ncbi.nlm.nih.gov/"],
+        ["ECHA","معلومات المواد الكيميائية والسلامة التنظيمية","https://echa.europa.eu/information-on-chemicals"],
+        ["NIST Chemistry WebBook","بيانات وخواص كيميائية مرجعية","https://webbook.nist.gov/chemistry/"],
+        ["ILO International Chemical Safety Cards","بطاقات السلامة الكيميائية","https://chemicalsafety.ilo.org/"]
+      ]).map(source=><Card key={source[0]}><Text style={s.cardTitle}>{source[0]}</Text><Text style={s.body}>{source[1]}</Text><Btn title="فتح المصدر" secondary onPress={()=>Linking.openURL(source[2]).catch(()=>Alert.alert("تعذر فتح الرابط","انسخ الرابط وافتحه في المتصفح."))}/></Card>)}
+      <Section>سجل تجارب {labDiscipline==="غذائية"?"الصناعات الغذائية":"الصناعات الكيميائية"}</Section>
+      {(data.labExperiments||[]).filter(x=>!x.discipline||x.discipline===labDiscipline).length===0?<Empty>لا توجد تجارب مسجلة في هذا التخصص.</Empty>:(data.labExperiments||[]).filter(x=>!x.discipline||x.discipline===labDiscipline).slice().reverse().map(x=><Card key={x.id}><Text style={s.cardTitle}>{x.title}</Text><Text style={s.hint}>{x.type} • {x.product||"غير محدد"} • {new Date(x.date).toLocaleString("ar")}</Text><Text style={s.body}>المدخلات: {x.inputs}</Text>{x.results?<Text style={s.body}>النتائج: {x.results}</Text>:null}{x.guidance?<Text style={s.body}>الخطة الإرشادية المحفوظة: {x.guidance}</Text>:null}{x.evidence?<Btn title="فتح المرجع" secondary onPress={()=>Linking.openURL(x.evidence).catch(()=>Alert.alert("تعذر فتح الرابط","تحقق من الرابط."))}/>:null}<Text style={s.status}>الحالة: {x.status}</Text></Card>)}
+    </>}
   </>;
 
-  const labScreen = <>
-    <Section>المعمل الافتراضي — تطوير وتجارب</Section>
-    <Text style={s.body}>سجّل الفرضيات والمدخلات والنتائج. النتائج الحسابية أو المقترحة لا تُعد اعتماداً للجودة أو بديلاً عن الاختبارات المعملية الفعلية.</Text>
-    <Card>
-      <Field label="اسم التجربة أو المشروع" value={labTitle} onChange={setLabTitle}/>
-      <Text style={s.label}>نوع العمل</Text><View style={s.roleRow}>{["تطوير تركيبة","محاكاة عملية","تحليل جودة","حساب تكلفة","دراسة صلاحية","مراجعة علمية"].map(v=><Pressable key={v} onPress={()=>setLabType(v)} style={[s.roleChip,labType===v&&s.roleSelected]}><Text style={labType===v?s.roleSelectedText:s.roleText}>{v}</Text></Pressable>)}</View>
-      <Field label="المنتج أو العملية" value={labProduct} onChange={setLabProduct} placeholder="مثال: صابون سائل أو تبلور السكر"/>
-      <View style={s.field}><Text style={s.label}>المكونات والمدخلات والافتراضات</Text><TextInput value={labInputs} onChangeText={setLabInputs} multiline numberOfLines={4} placeholder="المادة | الكمية | الوحدة، أو ظروف التشغيل" placeholderTextColor={C.muted} textAlignVertical="top" style={[s.input,{minHeight:95}]}/></View>
-      <View style={s.field}><Text style={s.label}>النتائج والملاحظات</Text><TextInput value={labResults} onChangeText={setLabResults} multiline numberOfLines={4} placeholder="النتائج، الحسابات، الملاحظات والقيود" placeholderTextColor={C.muted} textAlignVertical="top" style={[s.input,{minHeight:95}]}/></View>
-      <Field label="رابط مرجع علمي أو مصدر" value={labEvidence} onChange={setLabEvidence} autoCapitalize="none"/>
-      <Btn title="إعداد خطة التجربة ومراجعة السلامة" secondary onPress={generateLabGuidance}/>
-      {labGuidance?<Card><Text style={s.cardTitle}>خطة العمل المقترحة</Text><Text style={s.body}>{labGuidance}</Text></Card>:null}
-      <Btn title="حفظ التجربة" onPress={addLabExperiment}/>
-    </Card>
-    <Section>مصادر علمية مفتوحة</Section>
-    {[
-      ["FAOSTAT","بيانات الزراعة والغذاء والإنتاج والتجارة","https://www.fao.org/faostat/"],
-      ["FAO AGRIS","أبحاث ومراجع علوم الغذاء والزراعة — CC BY 4.0 للبيانات الوصفية","https://www.fao.org/agris/agris-ods"],
-      ["USDA FoodData Central","تركيب الأغذية والعناصر الغذائية — يتطلب مفتاح API مجاني من data.gov","https://fdc.nal.usda.gov/api-guide/"],
-      ["WHO Nutrition & Food Safety","مراجع التغذية وسلامة الغذاء والملوثات","https://www.who.int/teams/nutrition-and-food-safety/databases"]
-    ].map(source=><Card key={source[0]}><Text style={s.cardTitle}>{source[0]}</Text><Text style={s.body}>{source[1]}</Text><Btn title="فتح المصدر" secondary onPress={()=>Linking.openURL(source[2]).catch(()=>Alert.alert("تعذر فتح الرابط","انسخ الرابط وافتحه في المتصفح."))}/></Card>)}
-    <Section>سجل التجارب</Section>
-    {(data.labExperiments||[]).length===0?<Empty>لا توجد تجارب مسجلة.</Empty>:(data.labExperiments||[]).slice().reverse().map(x=><Card key={x.id}><Text style={s.cardTitle}>{x.title}</Text><Text style={s.hint}>{x.type} • {x.product||"غير محدد"} • {new Date(x.date).toLocaleString("ar")}</Text><Text style={s.body}>المدخلات: {x.inputs}</Text>{x.results?<Text style={s.body}>النتائج: {x.results}</Text>:null}{x.guidance?<Text style={s.body}>الخطة الإرشادية المحفوظة: {x.guidance}</Text>:null}{x.evidence?<Btn title="فتح المرجع" secondary onPress={()=>Linking.openURL(x.evidence).catch(()=>Alert.alert("تعذر فتح الرابط","تحقق من الرابط."))}/>:null}<Text style={s.status}>الحالة: {x.status}</Text></Card>)}
+ من الرابط."))}/>:null}<Text style={s.status}>الحالة: {x.status}</Text></Card>)}
   </>;
 
   const qualityScreen = <><Section>تسجيل فحص جودة</Section><Text style={s.body}>سجّل فحص المواد الخام أو أثناء التصنيع أو المنتج النهائي، مع قرار القبول أو الرفض وتوثيق العيوب.</Text><Card>
