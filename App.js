@@ -358,12 +358,14 @@ export default function App() {
       }
       const localRaw=await AsyncStorage.getItem(storageKey);
       if(localRaw) await AsyncStorage.setItem(storageKey+":before-role-sync:"+Date.now(),localRaw);
+      const hasOperationalLists=["sales","stock","productions"].some(key=>Array.isArray(row.data[key]));
       const remote={...INITIAL,...row.data};
       await AsyncStorage.setItem(storageKey,JSON.stringify(remote));
       if(!active) return;
       setData(remote);
       dataRef.current=remote;
       setOperationalRevision(Number(row.revision));
+      setOperationalError(hasOperationalLists?"":"لم تُرفع بيانات التشغيل الأساسية بعد. يحتاج الموظفون إلى أن يرفع المالك نسخة جهازه أولاً أو أن يضيف المشرف الأصناف إلى المخزون.");
       setOperationalReady(true);
     })().catch(error=>{
       if(active) setOperationalError(error.message||"تعذر تحميل بيانات المؤسسة.");
@@ -478,6 +480,7 @@ export default function App() {
         if(error) throw error;
         if(!result?.success) throw new Error(result?.error||"تعذر حفظ العملية.");
         setOperationalRevision(Number(result.revision));
+        setOperationalError("");
         setData(next);
         dataRef.current=next;
         await AsyncStorage.setItem(storageKey,JSON.stringify(next));
