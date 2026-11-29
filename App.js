@@ -10,7 +10,9 @@ import { supabase, isSupabaseConfigured } from "./src/lib/supabase";
 
 const OFFLINE_MODE = false; // Cloud authentication is enabled; local-first storage remains available.
 const KEY = "jouri-business-data-v1";
-const C = { ink:"#123B32", muted:"#687A73", brand:"#176B55", pale:"#E7F2EC", line:"#E2EAE5", bg:"#F3F7F4", white:"#FFFFFF", red:"#B54747", gold:"#D99B25" };
+const BASE_C = { ink:"#123B32", muted:"#687A73", brand:"#176B55", pale:"#E7F2EC", line:"#E2EAE5", bg:"#F3F7F4", white:"#FFFFFF", red:"#B54747", gold:"#D99B25" };
+const THEMES = { green: {}, blue: { ink:"#1B2D48", muted:"#697A94", brand:"#2459A6", pale:"#E8F0FF", line:"#DDE5F2", bg:"#F4F7FC", white:"#FFFFFF", red:"#B54747", gold:"#C58B22" }, dark: { ink:"#EAF3EF", muted:"#A9BBB3", brand:"#45B58E", pale:"#1D3B32", line:"#2B413A", bg:"#0E1716", white:"#182522", red:"#FF8585", gold:"#E6B95C" } };
+let C = { ...BASE_C };
 // Replace null with require("./assets/jory-logo.png") when the approved logo file is added.
 const BRAND_LOGO = null;
 const DEPARTMENTS = [
@@ -37,6 +39,9 @@ function Empty({children="لا توجد بيانات مسجلة بعد."}) { ret
 
 export default function App() {
   const [data,setData] = useState(INITIAL);
+  const [appearance,setAppearance] = useState("green");
+  C = { ...BASE_C, ...(THEMES[appearance] || THEMES.green) };
+  s = makeStyles();
   const [screen,setScreen] = useState("الرئيسية");
   const [loading,setLoading] = useState(true);
   const [loadedStorageKey,setLoadedStorageKey] = useState("");
@@ -149,6 +154,19 @@ export default function App() {
   const dataRef = useRef(data);
   const autoSyncLock = useRef(false);
   const autoSyncTimer = useRef(null);
+
+  useEffect(() => {
+    AsyncStorage.getItem(KEY+":appearance").then(value => {
+      if(value && Object.prototype.hasOwnProperty.call(THEMES,value)) setAppearance(value);
+    }).catch(() => {});
+  }, []);
+
+  const changeAppearance = async value => {
+    if(!Object.prototype.hasOwnProperty.call(THEMES,value)) return;
+    setAppearance(value);
+    try { await AsyncStorage.setItem(KEY+":appearance",value); }
+    catch { Alert.alert("تعذر حفظ المظهر","سيظل المظهر الحالي فعالاً حتى إغلاق التطبيق."); }
+  };
 
   useEffect(() => {
     dataRef.current=data;
@@ -1283,7 +1301,7 @@ export default function App() {
 
     <View style={s.sectionHeading}><Section>العمليات السريعة</Section></View>
     <View style={s.quickGrid}>
-      {[["تسجيل مبيعات","المبيعات","🛒"],["إضافة مشتريات","المشتريات","📦"],["تسجيل مصروفات","المصروفات","💸"],["إدارة المخزون","المخزون","🗃️"],["التجارب المعملية","المعمل الافتراضي","🔬"],["التقارير","التقارير","📊"]].filter(x=>canOpenScreen(x[1])).map(x=><Pressable key={x[1]} style={s.quick} onPress={()=>go(x[1])}><View style={s.quickIconWrap}><Text style={s.quickIcon}>{x[2]}</Text></View><Text style={s.quickTitle}>{x[0]}</Text><Text style={s.quickArrow}>‹</Text></Pressable>)}
+      {[["الإدارات","الإدارات","🏢"],["تسجيل مبيعات","المبيعات","🛒"],["إضافة مشتريات","المشتريات","📦"],["تسجيل مصروفات","المصروفات","💸"],["إدارة المخزون","المخزون","🗃️"],["التجارب المعملية","المعمل الافتراضي","🔬"],["التقارير","التقارير","📊"]].filter(x=>canOpenScreen(x[1])).map(x=><Pressable key={x[1]} style={s.quick} onPress={()=>go(x[1])}><View style={s.quickIconWrap}><Text style={s.quickIcon}>{x[2]}</Text></View><Text style={s.quickTitle}>{x[0]}</Text><Text style={s.quickArrow}>‹</Text></Pressable>)}
     </View>
 
     <View style={s.sectionHeading}><Section>النشاط الأخير</Section><Text style={s.activityCount}>{recentActivity.length} سجلات</Text></View>
@@ -1582,7 +1600,33 @@ export default function App() {
     <Btn title="حفظ نتيجة الفحص" onPress={addQualityCheck}/>
   </Card><Section>سجل فحوصات الجودة</Section>{(data.qualityChecks||[]).length===0?<Empty>لا توجد فحوصات مسجلة.</Empty>:(data.qualityChecks||[]).slice().reverse().map(q=><Card key={q.id}><View style={s.row}><Text style={[s.amount,{color:q.decision==="مرفوض"?C.red:q.decision==="مقبول"?C.brand:C.gold}]}>{q.decision}</Text><Text style={s.cardTitle}>{q.product}</Text></View><Text style={s.hint}>الدفعة: {q.lot} • المرحلة: {q.stage}</Text>{q.defects?<Text style={s.hint}>العيوب: {q.defects}</Text>:null}{q.note?<Text style={s.hint}>ملاحظات: {q.note}</Text>:null}<Text style={s.hint}>{new Date(q.date).toLocaleString("ar")}</Text></Card>)}</>;
 
+  const departmentsScreen = <>
+    <Section>دليل إدارات معامل جوري</Section>
+    <Text style={s.body}>اختر الإدارة لفتح مساحتها التشغيلية ومتابعة أعمالها.</Text>
+    <View style={s.departmentGrid}>
+      {DEPARTMENTS.map(([title,icon],index)=><Pressable key={title} style={s.departmentCard} onPress={()=>go(title)}>
+        <View style={s.departmentIcon}><Text style={s.departmentIconText}>{icon}</Text></View>
+        <Text style={s.departmentCardTitle}>{title}</Text><Text style={s.departmentCardMeta}>فتح الإدارة</Text>
+        <Text style={s.departmentCardNumber}>{String(index+1).padStart(2,"0")}</Text>
+      </Pressable>)}
+    </View>
+  </>;
+
   const settingsScreen = <>
+    <Section>المظهر والتخصيص</Section>
+    <Card><Text style={s.cardTitle}>اختر الشكل المناسب لجوري</Text>
+      <Text style={s.body}>يتغير مظهر التطبيق على هذا الجهاز فقط، وتظل بيانات العمل كما هي.</Text>
+      <View style={s.themeOptions}>{[
+        {id:"green",title:"الأخضر المؤسسي",desc:"المظهر الأساسي",color:"#176B55",bg:"#E7F2EC"},
+        {id:"blue",title:"الأزرق الهادئ",desc:"مظهر واضح وعملي",color:"#2459A6",bg:"#E8F0FF"},
+        {id:"dark",title:"الوضع الداكن",desc:"مريح في الإضاءة المنخفضة",color:"#45B58E",bg:"#182522"}
+      ].map(item=><Pressable key={item.id} onPress={()=>changeAppearance(item.id)} style={[s.themeOption,appearance===item.id&&s.themeOptionSelected]}>
+        <View style={[s.themeSwatch,{backgroundColor:item.bg,borderColor:item.color}]}><View style={[s.themeSwatchBar,{backgroundColor:item.color}]}/><View style={[s.themeSwatchLine,{backgroundColor:item.color}]}/></View>
+        <View style={{flex:1}}><Text style={s.cardTitle}>{item.title}</Text><Text style={s.hint}>{item.desc}</Text></View>
+        <Text style={[s.themeCheck,{color:item.color}]}>{appearance===item.id?"✓":"○"}</Text>
+      </Pressable>)}</View>
+      <Text style={s.status}>المظهر الحالي: {appearance==="green"?"الأخضر المؤسسي":appearance==="blue"?"الأزرق الهادئ":"الوضع الداكن"}</Text>
+    </Card>
     <Section>الإعدادات وحالة البيانات</Section>
     {legacyLocalAvailable?<Card>
       <Text style={s.cardTitle}>بيانات محلية من النسخة السابقة</Text>
@@ -1669,26 +1713,30 @@ export default function App() {
   else if(screen==="جهات الاتصال") body=<ContactsScreen/>;
   else if(screen==="المستخدمون") body=usersScreen;
   else if(screen==="الإعدادات") body=settingsScreen;
+  else if(screen==="الإدارات") body=departmentsScreen;
   else if(screen!=="الرئيسية"&&screen!=="المهام"&&screen!=="المساعد الذكي") body=deptScreen;
   else if(screen==="المساعد الذكي") body=<Card><Text style={s.cardTitle}>مساعد جوري الذكي</Text><Text style={s.body}>واجهة المساعد ستُربط بخدمة ذكاء اصطناعي لاحقاً. لا يوجد اتصال ذكاء اصطناعي مفعّل في هذه النسخة.</Text></Card>;
 
   }
   if(["المستخدمون","الإعدادات"].includes(screen) && !canManageOrganization) body=<Card><Text style={s.cardTitle}>صلاحية غير كافية</Text><Text style={s.body}>هذه الشاشة متاحة لمالك المؤسسة أو المدير الإداري فقط.</Text><Btn title="العودة للرئيسية" onPress={()=>go("الرئيسية")}/></Card>;
 
-  return <ReadOnlyContext.Provider value={organizationRole==="viewer"}><SafeAreaView style={s.safe}><StatusBar barStyle="dark-content" backgroundColor={C.bg}/><ScrollView contentContainerStyle={s.page} showsVerticalScrollIndicator={false}>{header}
+  return <ReadOnlyContext.Provider value={organizationRole==="viewer"}><SafeAreaView style={s.safe}><StatusBar barStyle={appearance==="dark"?"light-content":"dark-content"} backgroundColor={C.bg}/><ScrollView contentContainerStyle={s.page} showsVerticalScrollIndicator={false}>{header}
     {screen!=="الرئيسية"?<View style={s.topNav}><Pressable onPress={()=>go("الرئيسية")}><Text style={s.back}>‹ الرئيسية</Text></Pressable><Text style={s.screenTitle}>{screen}</Text></View>:null}
     {body}{!OFFLINE_MODE&&isSupabaseConfigured&&authSession?<Pressable onPress={signOut}><Text style={s.delete}>تسجيل الخروج من الحساب السحابي</Text></Pressable>:null}<Text style={s.footer}>جوري • نظام الإدارة الذكية • إصدار أولي</Text>
   </ScrollView><View style={s.bottom}>{[["الرئيسية","⌂"],["المبيعات","＋"],["المخزون","▦"],["جهات الاتصال","☷"],["الإعدادات","⚙"]].filter(x=>canOpenScreen(x[0])&&(x[0]!=="الإعدادات"||canManageOrganization)).map(x=><Pressable key={x[0]} onPress={()=>go(x[0])} style={s.tab}><Text style={[s.tabIcon,screen===x[0]&&s.tabOn]}>{x[1]}</Text><Text style={[s.tabText,screen===x[0]&&s.tabOn]}>{x[0]}</Text></Pressable>)}</View></SafeAreaView></ReadOnlyContext.Provider>;
 }
 
-const s=StyleSheet.create({
+const makeStyles = () => StyleSheet.create({
  safe:{flex:1,backgroundColor:C.bg},page:{padding:17,paddingBottom:30},header:{flexDirection:"row",justifyContent:"space-between",alignItems:"center",marginBottom:18,paddingTop:5},headerIdentity:{alignItems:"flex-end"},brand:{fontSize:32,fontWeight:"900",color:C.brand,letterSpacing:0.3},tagline:{fontSize:11,color:C.muted,marginTop:2},headerMotto:{fontSize:10,color:C.brand,fontWeight:"700",marginTop:5},logo:{width:54,height:54,borderRadius:18,backgroundColor:"#DDEDE4",borderWidth:1,borderColor:"#C9DFD2",alignItems:"center",justifyContent:"center"},logoText:{fontSize:27,color:C.brand,fontWeight:"900"},logoImage:{width:44,height:44},
  topNav:{flexDirection:"row",justifyContent:"space-between",alignItems:"center",marginBottom:14,paddingVertical:8},back:{color:C.brand,fontWeight:"700"},screenTitle:{fontSize:15,color:C.ink,fontWeight:"800"},hero:{backgroundColor:"#123B32",borderRadius:23,padding:20,marginBottom:17,overflow:"hidden",borderWidth:1,borderColor:"#285A4B"},heroTopLine:{flexDirection:"row",justifyContent:"space-between",alignItems:"center",marginBottom:20},heroEyebrow:{color:"#B9D6C7",fontSize:11,fontWeight:"800"},syncPill:{flexDirection:"row",alignItems:"center",backgroundColor:"#285447",borderRadius:20,paddingHorizontal:10,paddingVertical:6},syncDot:{width:7,height:7,borderRadius:4,backgroundColor:"#8FD2A8",marginRight:6},syncText:{color:"#E2F2E8",fontSize:10,fontWeight:"700"},heroTitle:{color:C.white,fontSize:24,fontWeight:"900",textAlign:"right"},heroSub:{color:"#D5DFEA",textAlign:"right",marginTop:8,fontSize:13},heroCaption:{color:"#C0D8CC",fontSize:11,textAlign:"right",marginTop:18},sectionHeading:{flexDirection:"row",alignItems:"center",justifyContent:"space-between",marginTop:2},dateLabel:{fontSize:10,color:C.muted,marginTop:13},dashboardGrid:{flexDirection:"row",flexWrap:"wrap",justifyContent:"space-between",marginBottom:5},dashboardMetric:{width:"48.5%",backgroundColor:C.white,borderRadius:17,borderWidth:1,borderColor:C.line,padding:14,marginBottom:10,minHeight:100,justifyContent:"center"},metricFoot:{fontSize:10,color:C.muted,textAlign:"right",marginTop:6},activityCount:{fontSize:10,color:C.muted,marginTop:13},activityRow:{flexDirection:"row",alignItems:"center",paddingVertical:12,borderBottomWidth:1,borderBottomColor:C.line},activityLast:{borderBottomWidth:0},activityIconWrap:{width:38,height:38,borderRadius:13,backgroundColor:C.pale,alignItems:"center",justifyContent:"center",marginRight:10},activityIcon:{fontSize:18},activityDetails:{flex:1},activityTitle:{fontSize:12,color:C.ink,fontWeight:"800",textAlign:"right"},activityMeta:{fontSize:10,color:C.muted,textAlign:"right",marginTop:4},activityAmount:{fontSize:11,color:C.brand,fontWeight:"900",marginLeft:8},trustHeading:{flexDirection:"row",alignItems:"center",gap:10},trustIcon:{fontSize:26},trustStats:{flexDirection:"row",alignItems:"center",justifyContent:"space-between",marginVertical:14},trustStatus:{color:C.brand,backgroundColor:C.pale,borderRadius:20,overflow:"hidden",paddingHorizontal:10,paddingVertical:6,fontSize:10,fontWeight:"800"},disclaimer:{fontSize:9,color:C.muted,textAlign:"center",marginTop:2,marginBottom:8},
  section:{fontSize:16,color:C.ink,fontWeight:"900",textAlign:"right",marginTop:13,marginBottom:10},metrics:{flexDirection:"row",gap:9,marginBottom:9},card:{backgroundColor:C.white,borderWidth:1,borderColor:C.line,borderRadius:18,padding:16,marginBottom:11},metricLabel:{color:C.muted,fontSize:11,textAlign:"right"},metricValue:{fontSize:17,color:C.ink,fontWeight:"800",textAlign:"right",marginTop:8},bigValue:{fontSize:25,fontWeight:"900",textAlign:"right",marginTop:7},hint:{fontSize:10,color:C.muted,textAlign:"right",marginTop:6,lineHeight:16},cardTitle:{fontSize:14,fontWeight:"800",color:C.ink,textAlign:"right"},body:{fontSize:12,color:C.muted,textAlign:"right",lineHeight:20,marginTop:7},status:{color:C.brand,fontSize:11,fontWeight:"800",textAlign:"right",marginTop:9},
- quickGrid:{flexDirection:"row",flexWrap:"wrap",gap:9,marginBottom:6},quick:{width:"48%",backgroundColor:C.white,borderRadius:17,padding:12,borderWidth:1,borderColor:C.line,minHeight:91,justifyContent:"space-between"},quickIconWrap:{width:38,height:38,borderRadius:13,backgroundColor:C.pale,alignItems:"center",justifyContent:"center"},quickIcon:{fontSize:20},quickTitle:{fontSize:11,color:C.ink,fontWeight:"800",textAlign:"right",marginTop:8},quickArrow:{position:"absolute",left:12,bottom:12,fontSize:20,color:"#A2B4AA"},
+ quickGrid:{flexDirection:"row",flexWrap:"wrap",gap:9,marginBottom:6},
+ departmentGrid:{flexDirection:"row",flexWrap:"wrap",justifyContent:"space-between",marginTop:8},departmentCard:{width:"48.5%",minHeight:132,backgroundColor:C.white,borderWidth:1,borderColor:C.line,borderRadius:18,padding:13,marginBottom:10,alignItems:"flex-end",justifyContent:"space-between",overflow:"hidden"},departmentIcon:{width:42,height:42,borderRadius:14,backgroundColor:C.pale,alignItems:"center",justifyContent:"center",alignSelf:"flex-end"},departmentIconText:{fontSize:22},departmentCardTitle:{fontSize:12,color:C.ink,fontWeight:"900",textAlign:"right",marginTop:9},departmentCardMeta:{fontSize:10,color:C.brand,fontWeight:"700",textAlign:"right",marginTop:4},departmentCardNumber:{position:"absolute",left:11,bottom:9,fontSize:20,color:C.line,fontWeight:"900"},
+ themeOptions:{gap:9,marginTop:12},themeOption:{flexDirection:"row",alignItems:"center",gap:11,borderWidth:1,borderColor:C.line,borderRadius:14,padding:10,backgroundColor:C.bg},themeOptionSelected:{borderColor:C.brand,borderWidth:2},themeSwatch:{width:58,height:48,borderRadius:10,borderWidth:1,justifyContent:"center",padding:7,gap:5},themeSwatchBar:{height:7,borderRadius:5,width:"100%"},themeSwatchLine:{height:4,borderRadius:4,width:"65%",opacity:0.7},themeCheck:{fontSize:20,fontWeight:"900"},quick:{width:"48%",backgroundColor:C.white,borderRadius:17,padding:12,borderWidth:1,borderColor:C.line,minHeight:91,justifyContent:"space-between"},quickIconWrap:{width:38,height:38,borderRadius:13,backgroundColor:C.pale,alignItems:"center",justifyContent:"center"},quickIcon:{fontSize:20},quickTitle:{fontSize:11,color:C.ink,fontWeight:"800",textAlign:"right",marginTop:8},quickArrow:{position:"absolute",left:12,bottom:12,fontSize:20,color:"#A2B4AA"},
  department:{flexDirection:"row",alignItems:"center",backgroundColor:C.white,borderRadius:12,borderWidth:1,borderColor:C.line,padding:12,marginBottom:7},deptIcon:{fontSize:18,marginRight:8},deptName:{flex:1,textAlign:"right",color:C.ink,fontWeight:"700",fontSize:12},chevron:{fontSize:22,color:C.muted,marginLeft:8},
  field:{marginBottom:12},label:{fontSize:11,color:C.ink,fontWeight:"700",textAlign:"right",marginBottom:6},input:{backgroundColor:"#F7FAF8",borderWidth:1,borderColor:"#DCE7E0",borderRadius:12,paddingHorizontal:13,paddingVertical:12,textAlign:"right",fontSize:13,color:C.ink},btn:{backgroundColor:C.brand,padding:14,borderRadius:13,alignItems:"center",marginTop:5},btnText:{color:C.white,fontWeight:"800",fontSize:13},btnSecondary:{backgroundColor:C.pale,borderWidth:1,borderColor:"#D4E6DA"},btnSecondaryText:{color:C.brand},
  row:{flexDirection:"row",justifyContent:"space-between",alignItems:"center"},amount:{fontSize:13,color:C.brand,fontWeight:"900"},delete:{color:C.red,fontSize:11,textAlign:"right",marginTop:8},empty:{color:C.muted,textAlign:"center",padding:18,fontSize:12},
  roleRow:{flexDirection:"row",justifyContent:"space-between",marginBottom:13,marginTop:7},roleChip:{paddingVertical:8,paddingHorizontal:12,borderRadius:20,backgroundColor:C.bg,borderWidth:1,borderColor:C.line},roleSelected:{backgroundColor:C.pale,borderColor:C.brand},roleText:{fontSize:11,color:C.muted},roleSelectedText:{fontSize:11,color:C.brand,fontWeight:"800"},
  footer:{fontSize:10,color:C.muted,textAlign:"center",marginTop:20},bottom:{flexDirection:"row",justifyContent:"space-around",backgroundColor:C.white,borderTopWidth:1,borderTopColor:C.line,paddingVertical:11,paddingHorizontal:4,elevation:12},tab:{alignItems:"center",gap:4,minWidth:52},tabIcon:{fontSize:18,color:C.muted},tabText:{fontSize:9,color:C.muted,fontWeight:"600"},tabOn:{color:C.brand,fontWeight:"900"},loading:{textAlign:"center",color:C.muted,marginTop:12}
 });
+let s = makeStyles();
