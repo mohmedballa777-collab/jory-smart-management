@@ -11,7 +11,11 @@
       "versionCode": 1,
       "permissions": [
         "android.permission.READ_CONTACTS"
-      ]
+      ],
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/jory-logo.jpg",
+        "backgroundColor": "#FFF8F0"
+      }
     },
     "extra": {
       "appPurpose": "إدارة معامل جوري للصناعات المتعددة",
@@ -28,6 +32,12 @@
           "contactsPermission": "يسمح تطبيق جوري بقراءة جهات الاتصال على هاتفك عند طلبك ذلك."
         }
       ]
-    ]
+    ],
+    "icon": "./assets/jory-logo.jpg",
+    "splash": {
+      "image": "./assets/jory-logo.jpg",
+      "resizeMode": "contain",
+      "backgroundColor": "#FFF8F0"
+    }
   }
 }
