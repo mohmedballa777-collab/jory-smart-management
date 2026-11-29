@@ -407,7 +407,8 @@ export default function App() {
         return;
       }
 
-      const snapshot={...(latest.data&&typeof latest.data==="object"&&!Array.isArray(latest.data)?latest.data:{}),...dataRef.current};
+      const localSnapshot=dataRef.current;
+      const snapshot={...(latest.data&&typeof latest.data==="object"&&!Array.isArray(latest.data)?latest.data:{}),...localSnapshot};
       const {data:saved,error:updateError}=await supabase.from("jory_business_data")
         .update({data:snapshot})
         .eq("organization_id",organizationId)
@@ -429,7 +430,7 @@ export default function App() {
       setCloudUpdatedAt(nextMeta.updatedAt);
       const currentPending=await AsyncStorage.getItem(pendingSyncKey);
       if(currentPending===pendingMarker) await AsyncStorage.removeItem(pendingSyncKey);
-      if(dataRef.current!==snapshot) {
+      if(dataRef.current!==localSnapshot) {
         await AsyncStorage.setItem(pendingSyncKey,String(Date.now()));
         scheduleAutomaticSync();
       } else {
@@ -627,7 +628,7 @@ export default function App() {
                 .single();
               if(error) throw error;
               setCloudRevision(Number(saved.revision));
-              setCloudRemoteData({...localSnapshot});
+              setCloudRemoteData({...uploadSnapshot});
               setCloudUpdatedAt(saved.updated_at||"");
               await AsyncStorage.setItem(syncMetaKey,JSON.stringify({revision:Number(saved.revision),updatedAt:saved.updated_at||""}));
               await AsyncStorage.removeItem(pendingSyncKey);
