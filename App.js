@@ -1,22 +1,22 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   SafeAreaView, ScrollView, View, Text, TextInput, StyleSheet,
-  Pressable, Alert, StatusBar, ActivityIndicator, Share, AppState
+  Pressable, Alert, StatusBar, ActivityIndicator, Share, AppState, Linking
 } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Network from "expo-network";
 import ContactsScreen from "./src/components/ContactsScreen";
 import { supabase, isSupabaseConfigured } from "./src/lib/supabase";
 
-const OFFLINE_MODE = true; // Temporary: open the app directly without cloud sign-in.
+const OFFLINE_MODE = false; // Cloud authentication is enabled; local-first storage remains available.
 const KEY = "jouri-business-data-v1";
 const C = { ink:"#172B4D", muted:"#667085", brand:"#176B55", pale:"#EAF4EF", line:"#E7EBEF", bg:"#F5F7F8", white:"#FFFFFF", red:"#B54747", gold:"#D99B25" };
 const DEPARTMENTS = [
   ["الإدارة العامة","🏢"],["الإدارة المالية","💰"],["المشروعات والتشغيل","⚙️"],["المبيعات والتسويق","🛒"],
-  ["المخازن والمشتريات","📦"],["الجودة والسلامة","🧪"],["التطوير والتقنية","🤖"],["الشؤون الشخصية","🎯"]
+  ["المخازن والمشتريات","📦"],["الجودة والسلامة","🧪"],["المعمل الافتراضي","🔬"],["التطوير والتقنية","🤖"],["الشؤون الشخصية","🎯"]
 ];
-const INITIAL = { sales:[], expenses:[], stock:[], purchases:[], productions:[], recipes:[], qualityChecks:[], movements:[], customers:[], receipts:[], staff:[], attendance:[], payrollPayments:[], tasks:[], users:[{id:"owner",name:"محمد مصطفى بله",role:"مدير عام"}], project:"TRUST - الصابون" };
-const PERMISSION_SCREENS = ["الرئيسية","المبيعات","المصروفات","المخزون","المشتريات","الإنتاج","الجودة","الخزينة","متابعة TRUST","الموظفون والرواتب","المهام","التقارير","أداء الإدارات","العملاء","جهات الاتصال","الموردون","المستخدمون","الإعدادات"];
+const INITIAL = { sales:[], expenses:[], stock:[], purchases:[], productions:[], recipes:[], qualityChecks:[], movements:[], customers:[], receipts:[], staff:[], attendance:[], payrollPayments:[], tasks:[], labExperiments:[], users:[{id:"owner",name:"محمد مصطفى بله",role:"مدير عام"}], project:"TRUST - الصابون" };
+const PERMISSION_SCREENS = ["الرئيسية","المبيعات","المصروفات","المخزون","المشتريات","الإنتاج","الجودة","الخزينة","متابعة TRUST","الموظفون والرواتب","المهام","التقارير","أداء الإدارات","العملاء","جهات الاتصال","الموردون","المعمل الافتراضي","المستخدمون","الإعدادات"];
 const money = n => (Number(n)||0).toLocaleString("en-US") + " ج.س";
 const stamp = () => new Date().toISOString();
 
@@ -37,7 +37,7 @@ export default function App() {
   const [loadedStorageKey,setLoadedStorageKey] = useState("");
   const [storageError,setStorageError] = useState(false);
   const [legacyLocalAvailable,setLegacyLocalAvailable] = useState(false);
-  const [authReady,setAuthReady] = useState(true);
+  const [authReady,setAuthReady] = useState(OFFLINE_MODE || !isSupabaseConfigured);
   const [authSession,setAuthSession] = useState(null);
   const [authBusy,setAuthBusy] = useState(false);
   const [authEmail,setAuthEmail] = useState("mohmedballa777@gmail.com");
@@ -119,6 +119,12 @@ export default function App() {
   const [qcDecision,setQcDecision] = useState("مقبول");
   const [qcDefects,setQcDefects] = useState("");
   const [qcNote,setQcNote] = useState("");
+  const [labTitle,setLabTitle] = useState("");
+  const [labType,setLabType] = useState("تطوير تركيبة");
+  const [labProduct,setLabProduct] = useState("");
+  const [labInputs,setLabInputs] = useState("");
+  const [labResults,setLabResults] = useState("");
+  const [labEvidence,setLabEvidence] = useState("");
 
   const storageKey = authSession?.user?.id ? KEY + ":" + authSession.user.id : KEY;
   const syncMetaKey = organizationId && authSession?.user?.id ? KEY + ":cloud-sync-meta:" + organizationId + ":" + authSession.user.id : "";
@@ -839,6 +845,16 @@ export default function App() {
   };
 
 
+  const addLabExperiment = async () => {
+    if(!labTitle.trim() || !labInputs.trim()) {
+      Alert.alert("بيانات التجربة ناقصة","أدخل اسم التجربة والمدخلات أو خطوات العمل."); return;
+    }
+    const record={id:"lab-"+Date.now(),title:labTitle.trim(),type:labType,product:labProduct.trim(),inputs:labInputs.trim(),results:labResults.trim(),evidence:labEvidence.trim(),status:"مسودة",date:stamp()};
+    await persist({...data,labExperiments:[...(data.labExperiments||[]),record]});
+    setLabTitle("");setLabProduct("");setLabInputs("");setLabResults("");setLabEvidence("");
+    Alert.alert("تم حفظ التجربة","حُفظ سجل المعمل الافتراضي محلياً، وستتبعه المزامنة السحابية بعد تأسيسها.");
+  };
+
   const addQualityCheck = async () => {
     if(!qcProduct.trim() || !qcLot.trim()) {
       Alert.alert("بيانات ناقصة","أدخل اسم الصنف أو المنتج ورقم الدفعة."); return;
@@ -852,6 +868,27 @@ export default function App() {
     await persist({...data,productions,qualityChecks:[...(data.qualityChecks||[]),record]});
     setQcProduct("");setQcLot("");setQcDefects("");setQcNote("");setQcDecision("مقبول");
     Alert.alert("تم حفظ الفحص","تم تسجيل نتيجة فحص الجودة.");
+  };
+
+  const mergeChatGPTData = async () => {
+    let parsed;
+    try { parsed=JSON.parse(backupText); } catch (_) { Alert.alert("ملف غير صالح","النص ليس JSON صالحاً."); return; }
+    const incoming=parsed && parsed.data && typeof parsed.data==="object" ? parsed.data : parsed;
+    const keys=["sales","expenses","stock","purchases","productions","recipes","qualityChecks","movements","customers","receipts","staff","attendance","payrollPayments","tasks","labExperiments"];
+    const supplied=keys.filter(key=>Array.isArray(incoming?.[key]));
+    if(!supplied.length) { Alert.alert("لا توجد سجلات قابلة للاستيراد","أرسل JSON يحتوي على مصفوفة واحدة على الأقل من سجلات جوري."); return; }
+    const next={...data};
+    let added=0;
+    for(const key of supplied) {
+      const existing=Array.isArray(data[key])?data[key]:[];
+      const ids=new Set(existing.map(item=>String(item?.id??"")));
+      const additions=incoming[key].filter(item=>item && typeof item==="object" && !ids.has(String(item.id??"")));
+      next[key]=[...existing,...additions];
+      added+=additions.length;
+    }
+    await persist(next);
+    setBackupText("");
+    Alert.alert("اكتمل الدمج الآمن",`تمت إضافة ${added} سجل. لم تُستبدل السجلات الحالية.`);
   };
 
   const shareBackup = async () => {
@@ -1014,7 +1051,7 @@ export default function App() {
     <Card><Text style={s.metricLabel}>صافي التشغيل التقديري</Text><Text style={[s.bigValue,{color:totals.net>=0?C.brand:C.red}]}>{money(totals.net)}</Text><Text style={s.hint}>الربح الإجمالي ناقص المصروفات المسجلة. لا يشمل الضرائب أو الالتزامات أو التكاليف غير المدخلة.</Text></Card>
     <Section>ملخص اليوم</Section><View style={s.metrics}><Card><Text style={s.metricLabel}>عدد عمليات البيع</Text><Text style={s.metricValue}>{dailyReport.salesCount}</Text><Text style={s.hint}>{money(dailyReport.sales)}</Text></Card><Card><Text style={s.metricLabel}>عدد المصروفات</Text><Text style={s.metricValue}>{dailyReport.expenseCount}</Text><Text style={s.hint}>{money(dailyReport.expenses)}</Text></Card></View>\n    <Section>اختصارات التشغيل</Section>
     <View style={s.quickGrid}>
-      {[[ "تسجيل بيع","المبيعات","🛒"],["تسجيل مصروف","المصروفات","💸"],["إدارة المخزون","المخزون","📦"],["الإنتاج","الإنتاج","🏭"],["المستخدمون","المستخدمون","👥"],["الجودة","الجودة","🧪"],["التقارير","التقارير","📊"],["العملاء","العملاء","👤"],["الموردون","الموردون","🚚"],["الخزينة","الخزينة","💰"],["متابعة TRUST","متابعة TRUST","🧼"],["الموظفون والرواتب","الموظفون والرواتب","👷"],["أداء الإدارات","أداء الإدارات","📈"]].map(x=><Pressable key={x[1]} style={s.quick} onPress={()=>go(x[1])}><Text style={s.quickIcon}>{x[2]}</Text><Text style={s.quickTitle}>{x[0]}</Text></Pressable>)}
+      {[[ "تسجيل بيع","المبيعات","🛒"],["تسجيل مصروف","المصروفات","💸"],["إدارة المخزون","المخزون","📦"],["المعمل الافتراضي","المعمل الافتراضي","🔬"],["الإنتاج","الإنتاج","🏭"],["المستخدمون","المستخدمون","👥"],["الجودة","الجودة","🧪"],["التقارير","التقارير","📊"],["العملاء","العملاء","👤"],["الموردون","الموردون","🚚"],["الخزينة","الخزينة","💰"],["متابعة TRUST","متابعة TRUST","🧼"],["الموظفون والرواتب","الموظفون والرواتب","👷"],["أداء الإدارات","أداء الإدارات","📈"]].map(x=><Pressable key={x[1]} style={s.quick} onPress={()=>go(x[1])}><Text style={s.quickIcon}>{x[2]}</Text><Text style={s.quickTitle}>{x[0]}</Text></Pressable>)}
     </View>
     <Section>الإدارات الثماني</Section>
     {DEPARTMENTS.map(d=><Pressable key={d[0]} style={s.department} onPress={()=>go(d[0])}><Text style={s.deptIcon}>{d[1]}</Text><Text style={s.deptName}>{d[0]}</Text><Text style={s.chevron}>‹</Text></Pressable>)}
@@ -1225,6 +1262,29 @@ export default function App() {
 
   const usersScreen = <><Section>إدارة المستخدمين والصلاحيات</Section><Text style={s.body}>هذه الشاشة تسجل أسماء المستخدمين وأدوارهم وصلاحياتهم محلياً على هذا الجهاز فقط. إضافة حساب دخول حقيقي وربط صلاحياته بعضوية المؤسسة السحابية لم تُفعّل بعد؛ لا تعتبر إضافة الاسم منحاً لحساب Supabase.</Text><Card><Field label="اسم المستخدم" value={userName} onChange={setUserName}/><Text style={s.label}>الدور الوظيفي</Text><View style={s.roleRow}>{["مدير","مشرف","موظف","مشاهدة"].map(r=><Pressable key={r} onPress={()=>setUserRole(r)} style={[s.roleChip,userRole===r&&s.roleSelected]}><Text style={userRole===r?s.roleSelectedText:s.roleText}>{r}</Text></Pressable>)}</View><Btn title="إضافة مستخدم" onPress={addUser}/></Card><Section>تخصيص صلاحيات المستخدم</Section>{data.users.map(u=><Card key={u.id}><Pressable onPress={()=>setPermissionUserId(permissionUserId===u.id?"":u.id)}><Text style={s.cardTitle}>{u.name}</Text><Text style={s.hint}>الدور: {u.role} • {u.id==="owner"?"حساب المالك المحمي":"اضغط لتعديل الشاشات المتاحة"}</Text></Pressable>{permissionUserId===u.id&&<>{u.id==="owner"?<Text style={s.status}>صلاحيات المالك كاملة ولا يمكن تعديلها من هذه الشاشة.</Text>:<View style={s.roleRow}>{PERMISSION_SCREENS.map(p=>{const allowed=(u.permissions||PERMISSION_SCREENS.filter(x=>x!=="المستخدمون"&&x!=="الإعدادات")).includes(p);return <Pressable key={p} onPress={()=>toggleUserPermission(u.id,p)} style={[s.roleChip,allowed&&s.roleSelected]}><Text style={allowed?s.roleSelectedText:s.roleText}>{allowed?"✓ ":""}{p}</Text></Pressable>})}</View>}</>}</Card>)}</>;
 
+  const labScreen = <>
+    <Section>المعمل الافتراضي — تطوير وتجارب</Section>
+    <Text style={s.body}>سجّل الفرضيات والمدخلات والنتائج. النتائج الحسابية أو المقترحة لا تُعد اعتماداً للجودة أو بديلاً عن الاختبارات المعملية الفعلية.</Text>
+    <Card>
+      <Field label="اسم التجربة أو المشروع" value={labTitle} onChange={setLabTitle}/>
+      <Text style={s.label}>نوع العمل</Text><View style={s.roleRow}>{["تطوير تركيبة","محاكاة عملية","تحليل جودة","حساب تكلفة","دراسة صلاحية","مراجعة علمية"].map(v=><Pressable key={v} onPress={()=>setLabType(v)} style={[s.roleChip,labType===v&&s.roleSelected]}><Text style={labType===v?s.roleSelectedText:s.roleText}>{v}</Text></Pressable>)}</View>
+      <Field label="المنتج أو العملية" value={labProduct} onChange={setLabProduct} placeholder="مثال: صابون سائل أو تبلور السكر"/>
+      <View style={s.field}><Text style={s.label}>المكونات والمدخلات والافتراضات</Text><TextInput value={labInputs} onChangeText={setLabInputs} multiline numberOfLines={4} placeholder="المادة | الكمية | الوحدة، أو ظروف التشغيل" placeholderTextColor="#98A2B3" textAlignVertical="top" style={[s.input,{minHeight:95}]}/></View>
+      <View style={s.field}><Text style={s.label}>النتائج والملاحظات</Text><TextInput value={labResults} onChangeText={setLabResults} multiline numberOfLines={4} placeholder="النتائج، الحسابات، الملاحظات والقيود" placeholderTextColor="#98A2B3" textAlignVertical="top" style={[s.input,{minHeight:95}]}/></View>
+      <Field label="رابط مرجع علمي أو مصدر" value={labEvidence} onChange={setLabEvidence} autoCapitalize="none"/>
+      <Btn title="حفظ التجربة" onPress={addLabExperiment}/>
+    </Card>
+    <Section>مصادر علمية مفتوحة</Section>
+    {[
+      ["FAOSTAT","بيانات الزراعة والغذاء والإنتاج والتجارة","https://www.fao.org/faostat/"],
+      ["FAO AGRIS","أبحاث ومراجع علوم الغذاء والزراعة — CC BY 4.0 للبيانات الوصفية","https://www.fao.org/agris/agris-ods"],
+      ["USDA FoodData Central","تركيب الأغذية والعناصر الغذائية — يتطلب مفتاح API مجاني من data.gov","https://fdc.nal.usda.gov/api-guide/"],
+      ["WHO Nutrition & Food Safety","مراجع التغذية وسلامة الغذاء والملوثات","https://www.who.int/teams/nutrition-and-food-safety/databases"]
+    ].map(source=><Card key={source[0]}><Text style={s.cardTitle}>{source[0]}</Text><Text style={s.body}>{source[1]}</Text><Btn title="فتح المصدر" secondary onPress={()=>Linking.openURL(source[2]).catch(()=>Alert.alert("تعذر فتح الرابط","انسخ الرابط وافتحه في المتصفح."))}/></Card>)}
+    <Section>سجل التجارب</Section>
+    {(data.labExperiments||[]).length===0?<Empty>لا توجد تجارب مسجلة.</Empty>:(data.labExperiments||[]).slice().reverse().map(x=><Card key={x.id}><Text style={s.cardTitle}>{x.title}</Text><Text style={s.hint}>{x.type} • {x.product||"غير محدد"} • {new Date(x.date).toLocaleString("ar")}</Text><Text style={s.body}>المدخلات: {x.inputs}</Text>{x.results?<Text style={s.body}>النتائج: {x.results}</Text>:null}{x.evidence?<Btn title="فتح المرجع" secondary onPress={()=>Linking.openURL(x.evidence).catch(()=>Alert.alert("تعذر فتح الرابط","تحقق من الرابط."))}/>:null}<Text style={s.status}>الحالة: {x.status}</Text></Card>)}
+  </>;
+
   const qualityScreen = <><Section>تسجيل فحص جودة</Section><Text style={s.body}>سجّل فحص المواد الخام أو أثناء التصنيع أو المنتج النهائي، مع قرار القبول أو الرفض وتوثيق العيوب.</Text><Card>
     <Field label="اسم الصنف أو المنتج" value={qcProduct} onChange={setQcProduct} placeholder="مثال: صابون TRUST 350 مل"/>
     <Field label="رقم الدفعة / التشغيلة" value={qcLot} onChange={setQcLot} placeholder="مثال: TRUST-2026-001"/>
@@ -1244,11 +1304,13 @@ export default function App() {
     </Card>:null}
     <Card>
       <Text style={s.cardTitle}>الحفظ المحلي</Text>
-      <Text style={s.body}>كل عملية تُحفظ على هذا الجهاز أولاً. المزامنة السحابية يدوية فقط، ولا ترفع أو تستبدل البيانات تلقائياً.</Text>
+      <Text style={s.body}>كل عملية تُحفظ على هذا الجهاز أولاً. بعد تأسيس أول نسخة سحابية بنجاح، تُزامَن التعديلات تلقائياً عند توفر الإنترنت والتطبيق مفتوحاً.</Text>
       <Text style={[s.status,{color:storageError?C.red:C.brand}]}>{storageError?"يوجد خطأ في الحفظ المحلي":"حالة التخزين المحلي: متاح"}</Text>
-      <Btn title="تصدير نسخة احتياطية" onPress={shareBackup}/>
+      <Text style={s.body}>يمكنك مشاركة ملف JSON مع ChatGPT لتحليله، ثم لصق JSON الناتج أدناه ودمجه دون استبدال السجلات الحالية.</Text>
+      <Btn title="تصدير البيانات إلى ChatGPT (JSON)" onPress={shareBackup}/>
       <View style={s.field}><Text style={s.label}>استعادة نسخة JSON</Text><TextInput value={backupText} onChangeText={setBackupText} multiline numberOfLines={5} placeholder="الصق محتوى النسخة الاحتياطية هنا" placeholderTextColor="#98A2B3" textAlignVertical="top" style={[s.input,{minHeight:110}]}/></View>
-      <Btn title="استعادة البيانات من النص" onPress={restoreBackup} secondary/>
+      <Btn title="دمج بيانات ChatGPT بأمان" onPress={mergeChatGPTData}/>
+      <Btn title="استعادة نسخة كاملة (استبدال)" onPress={restoreBackup} secondary/>
     </Card>
     <Section>المزامنة السحابية</Section>
     <Card>
@@ -1298,6 +1360,7 @@ export default function App() {
   else if(screen==="المشتريات") body=purchasesScreen;
   else if(screen==="الإنتاج") body=productionScreen;
   else if(screen==="الجودة") body=qualityScreen;
+  else if(screen==="المعمل الافتراضي") body=labScreen;
   else if(screen==="الخزينة") body=cashScreen;
   else if(screen==="متابعة TRUST") body=trustDashboard;
   else if(screen==="الموظفون والرواتب") body=hrScreen;
