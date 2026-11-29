@@ -1023,7 +1023,7 @@ export default function App() {
 
   const sendCloudInvitation = async () => {
     const email=inviteEmail.trim().toLowerCase();
-    if(!email || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) { setInviteMessage("أدخل بريداً إلكترونياً صحيحاً."); return; }
+    if(!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setInviteMessage("أدخل بريداً إلكترونياً صحيحاً."); return; }
     if(!organizationId || !["owner","admin"].includes(organizationRole)) { setInviteMessage("لا تملك صلاحية دعوة أعضاء لهذه المؤسسة."); return; }
     if(!["admin","supervisor","employee","viewer"].includes(inviteRole)) { setInviteMessage("الدور المختار غير صالح."); return; }
     setInviteBusy(true); setInviteMessage("");
