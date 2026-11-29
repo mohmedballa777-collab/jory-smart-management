@@ -1940,7 +1940,8 @@ export default function App() {
     <Card><Text style={s.cardTitle}>اختر الشكل المناسب لجوري</Text>
       <Text style={s.body}>يتغير مظهر التطبيق على هذا الجهاز فقط، وتظل بيانات العمل كما هي.</Text>
       <View style={s.themeOptions}>{[
-        {id:"maroon",title:"هوية جوري الرسمية",desc:"العنابي والذهبي والكريمي",color:"#790D20",bg:"#FFF0E4"},\n        {id:"green",title:"الأخضر المؤسسي",desc:"مظهر بديل",color:"#176B55",bg:"#E7F2EC"},
+        {id:"maroon",title:"هوية جوري الرسمية",desc:"العنابي والذهبي والكريمي",color:"#790D20",bg:"#FFF0E4"},
+        {id:"green",title:"الأخضر المؤسسي",desc:"مظهر بديل",color:"#176B55",bg:"#E7F2EC"},
         {id:"blue",title:"الأزرق الهادئ",desc:"مظهر واضح وعملي",color:"#2459A6",bg:"#E8F0FF"},
         {id:"dark",title:"الوضع الداكن",desc:"مريح في الإضاءة المنخفضة",color:"#45B58E",bg:"#182522"}
       ].map(item=><Pressable key={item.id} onPress={()=>changeAppearance(item.id)} style={[s.themeOption,appearance===item.id&&s.themeOptionSelected]}>
