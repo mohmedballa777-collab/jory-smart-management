@@ -178,6 +178,10 @@ export default function App() {
   const [labEquipmentRange,setLabEquipmentRange] = useState("");
   const [labEquipmentCalibration,setLabEquipmentCalibration] = useState("");
   const [labEquipmentStatus,setLabEquipmentStatus] = useState("متاح - يحتاج التحقق قبل الاستخدام");
+  const [labFormulaBatchSize,setLabFormulaBatchSize] = useState("100");
+  const [labFormulaBatchUnit,setLabFormulaBatchUnit] = useState("كجم");
+  const [labFormulaBasis,setLabFormulaBasis] = useState("وزني (w/w)");
+  const [labFormulaText,setLabFormulaText] = useState("");
 
   const storageKey = authSession?.user?.id ? KEY + ":" + authSession.user.id : KEY;
   const syncMetaKey = organizationId && authSession?.user?.id ? KEY + ":cloud-sync-meta:" + organizationId + ":" + authSession.user.id : "";
@@ -1686,6 +1690,17 @@ export default function App() {
     </Card>
   </>;
 
+  const labFormulaRows=(labFormulaText||"").split(/\r?\n/).map(line=>line.trim()).filter(Boolean).map(line=>{
+    const parts=line.split("|");
+    const name=(parts[0]||"").trim();
+    const raw=(parts[1]||"").trim().replace(",",".");
+    const percentage=Number(raw);
+    return {name,percentage,valid:parts.length===2&&!!name&&raw!==""&&Number.isFinite(percentage)&&percentage>=0};
+  });
+  const labFormulaTotal=labFormulaRows.reduce((sum,row)=>sum+(row.valid?row.percentage:0),0);
+  const labFormulaBatch=Number(String(labFormulaBatchSize).replace(",","."));
+  const labFormulaReady=labFormulaRows.length>0&&labFormulaRows.every(row=>row.valid)&&Number.isFinite(labFormulaBatch)&&labFormulaBatch>0&&labFormulaTotal<=100.000001;
+
   const labScreen = <>
     <Section>المعمل الافتراضي — بوابة البحث والتطوير</Section>
     <Text style={s.body}>اختر تخصص المعمل لفتح مساحة مستقلة للتجارب والمواد والمراجع والسجلات.</Text>
@@ -1716,6 +1731,17 @@ export default function App() {
         <Btn title="إعداد خطة التجربة ومراجعة السلامة" secondary onPress={generateLabGuidance}/>
         {labGuidance?<Card><Text style={s.cardTitle}>خطة العمل الإرشادية المقترحة</Text><Text style={s.body}>{labGuidance}</Text></Card>:null}
         <Btn title="حفظ التجربة" onPress={addLabExperiment}/>
+      </Card>
+      <Section>حاسبة نسب التركيبة</Section>
+      <Text style={s.body}>أدخل النسب التي حددتها أنت لتحويلها إلى كميات دفعة. الأداة تنفذ الحساب الحسابي فقط ولا تقترح تركيبات أو تثبت صلاحيتها. استخدم أساساً واحداً للنسب ولا تخلط النسب الوزنية بالحجمية.</Text>
+      <Card>
+        <Field label="حجم / كتلة الدفعة المستهدفة" value={labFormulaBatchSize} onChange={setLabFormulaBatchSize} keyboardType="decimal-pad"/>
+        <Field label="وحدة الدفعة" value={labFormulaBatchUnit} onChange={setLabFormulaBatchUnit} placeholder="كجم أو جم أو لتر أو مل"/>
+        <Text style={s.label}>أساس النسبة</Text><View style={s.roleRow}>{["وزني (w/w)","حجمي (v/v)"].map(v=><Pressable key={v} onPress={()=>setLabFormulaBasis(v)} style={[s.roleChip,labFormulaBasis===v&&s.roleSelected]}><Text style={labFormulaBasis===v?s.roleSelectedText:s.roleText}>{v}</Text></Pressable>)}</View>
+        <View style={s.field}><Text style={s.label}>مكونات التركيبة ونسبها</Text><TextInput value={labFormulaText} onChangeText={setLabFormulaText} multiline numberOfLines={5} placeholder={"مادة أولى | 40\nمادة ثانية | 35\nمادة ثالثة | 25"} placeholderTextColor={C.muted} textAlignVertical="top" style={[s.input,{minHeight:110}]}/></View>
+        {labFormulaRows.some(row=>!row.valid)?<Text style={[s.status,{color:C.red}]}>راجع تنسيق كل سطر: اسم المادة | نسبة رقمية.</Text>:null}
+        {labFormulaRows.length>0&&labFormulaRows.every(row=>row.valid)&&Number.isFinite(labFormulaBatch)&&labFormulaBatch>0&&labFormulaTotal>100.000001?<Text style={[s.status,{color:C.red}]}>مجموع النسب يتجاوز 100%؛ لا يمكن اعتماد الحساب.</Text>:null}
+        {labFormulaReady?<><Text style={s.status}>مجموع النسب: {labFormulaTotal.toFixed(3)}%</Text>{labFormulaRows.map((row,index)=><View key={index} style={s.row}><Text style={s.amount}>{(labFormulaBatch*row.percentage/100).toFixed(3)} {labFormulaBatchUnit}</Text><Text style={s.cardTitle}>{row.name} • {row.percentage}%</Text></View>)}<Text style={s.hint}>{labFormulaTotal<99.999999?"المتبقي غير الموزع: "+(100-labFormulaTotal).toFixed(3)+"% • "+(labFormulaBatch*(100-labFormulaTotal)/100).toFixed(3)+" "+labFormulaBatchUnit:labFormulaTotal>100?"تجاوز في مجموع النسب.":"النسب تساوي 100%."}</Text><Text style={s.hint}>أساس الحساب: {labFormulaBasis}. في الأساس الحجمي لا تفترض تكافؤ الكتلة والحجم أو تتجاهل الكثافة.</Text></>:null}
       </Card>
       <Section>سجل المواد الخام والمعملية</Section>
       <Text style={s.body}>سجّل المواد المستخدمة في هذا التخصص مع المواصفات ووحدات القياس ومعلومات السلامة. هذا السجل توثيقي ولا يغني عن بطاقة بيانات السلامة SDS أو مواصفات المورد المعتمدة.</Text>
