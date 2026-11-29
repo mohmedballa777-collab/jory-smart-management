@@ -9,6 +9,7 @@ import ContactsScreen from "./src/components/ContactsScreen";
 import { supabase, isSupabaseConfigured } from "./src/lib/supabase";
 
 const OFFLINE_MODE = false; // Cloud authentication is enabled; local-first storage remains available.
+const ALMUSTAQBAL_API = "https://jory-data-api.mohmedballa777.workers.dev";
 const KEY = "jouri-business-data-v1";
 const BASE_C = { ink:"#123B32", muted:"#687A73", brand:"#176B55", pale:"#E7F2EC", line:"#E2EAE5", bg:"#F3F7F4", white:"#FFFFFF", red:"#B54747", gold:"#D99B25", inputBg:"#F7FAF8", inputLine:"#DCE7E0", hero:"#123B32", heroBorder:"#285A4B", heroText:"#FFFFFF", heroSub:"#D5DFEA", heroCaption:"#C0D8CC", heroEyebrow:"#B9D6C7", syncPill:"#285447", syncText:"#E2F2E8", syncDot:"#8FD2A8", logoBg:"#DDEDE4", logoBorder:"#C9DFD2", onBrand:"#FFFFFF", softBorder:"#D4E6DA", arrow:"#A2B4AA", errorBg:"#FCE8E8" };
 const THEMES = { green: {}, blue: { ink:"#1B2D48", muted:"#697A94", brand:"#2459A6", pale:"#E8F0FF", line:"#DDE5F2", bg:"#F4F7FC", white:"#FFFFFF", red:"#B54747", gold:"#C58B22", inputBg:"#F7F9FD", inputLine:"#D8E2F0", hero:"#1B2D48", heroBorder:"#344B70", heroText:"#FFFFFF", heroSub:"#DCE6F5", heroCaption:"#C9D7EB", heroEyebrow:"#D0DDF0", syncPill:"#30476B", syncText:"#F1F5FC", syncDot:"#9FC0F2", logoBg:"#E8F0FF", logoBorder:"#C8D8F2", onBrand:"#FFFFFF", softBorder:"#CBD9ED", arrow:"#9AAAC2", errorBg:"#FCE8E8" }, dark: { ink:"#EAF3EF", muted:"#A9BBB3", brand:"#45B58E", pale:"#1D3B32", line:"#2B413A", bg:"#0E1716", white:"#182522", red:"#FF8585", gold:"#E6B95C", inputBg:"#101C19", inputLine:"#314740", hero:"#132A24", heroBorder:"#315B4B", heroText:"#F1F7F4", heroSub:"#D1E2D9", heroCaption:"#B9D5C8", heroEyebrow:"#C6E1D4", syncPill:"#24483B", syncText:"#F0FAF4", syncDot:"#8FD2A8", logoBg:"#203A31", logoBorder:"#35594B", onBrand:"#071B14", softBorder:"#315B4B", arrow:"#9BB4A8", errorBg:"#3A2525" } };
@@ -189,6 +190,27 @@ export default function App() {
   const dataRef = useRef(data);
   const autoSyncLock = useRef(false);
   const autoSyncTimer = useRef(null);
+
+  const callAlmustaqbal = async ({method="GET",resource="jory_business_data",row=null,data=null,expectedRevision=null}) => {
+    if(!supabase || !organizationId) throw new Error("جلسة الحساب أو المؤسسة غير جاهزة.");
+    const {data:sessionData,error:sessionError}=await supabase.auth.getSession();
+    if(sessionError) throw sessionError;
+    const token=sessionData?.session?.access_token;
+    if(!token) throw new Error("انتهت جلسة الدخول. سجّل الدخول مجدداً.");
+    const url=ALMUSTAQBAL_API+(method==="GET"?"?resource="+encodeURIComponent(resource)+"&organization_id="+encodeURIComponent(organizationId):"");
+    const response=await fetch(url,{
+      method,
+      headers:{"Authorization":"Bearer "+token,"Content-Type":"application/json"},
+      ...(method==="POST"?{body:JSON.stringify({resource,organization_id:organizationId,row,data,expected_revision:expectedRevision})}:{})
+    });
+    let result={};
+    try{result=await response.json();}catch{throw new Error("استجابة قاعدة المستقبل غير مفهومة.");}
+    if(!response.ok) {
+      const error=new Error(result.error==="REVISION_CONFLICT"?"تعارض: تغيّرت البيانات في جهاز آخر. افحص النسخة مجدداً.":(result.error||"فشل الاتصال بقاعدة المستقبل."));
+      error.status=response.status;error.payload=result;throw error;
+    }
+    return result;
+  };
 
   useEffect(() => {
     AsyncStorage.getItem(KEY+":appearance").then(value => {
@@ -408,9 +430,9 @@ export default function App() {
     setOperationalRevision(null);
     setScreen("الرئيسية");
     (async()=>{
-      const {data:row,error}=await supabase.from("jory_business_data")
-        .select("data,revision").eq("organization_id",organizationId).maybeSingle();
-      if(error) throw error;
+      const response=await callAlmustaqbal({method:"GET"});
+      const row=response.data;
+      if(row?.data && typeof row.data==="string") row.data=JSON.parse(row.data);
       if(!row || !row.data || typeof row.data!=="object" || Array.isArray(row.data)) {
         throw new Error("لا توجد نسخة تشغيلية سحابية جاهزة. على مالك المؤسسة رفع النسخة الأساسية أولاً.");
       }
@@ -451,11 +473,9 @@ export default function App() {
       if(network.isConnected!==true || network.isInternetReachable===false) return;
 
       autoSyncLock.current=true;
-      const {data:latest,error:readError}=await supabase.from("jory_business_data")
-        .select("data,revision,updated_at")
-        .eq("organization_id",organizationId)
-        .maybeSingle();
-      if(readError) throw readError;
+      const response=await callAlmustaqbal({method:"GET"});
+      const latest=response.data;
+      if(latest?.data && typeof latest.data==="string") latest.data=JSON.parse(latest.data);
       if(!latest || Number(latest.revision)!==Number(meta.revision) || latest.updated_at!==meta.updatedAt) {
         setCloudChecked(false);
         setCloudStatus("تعارض في المزامنة التلقائية: النسخة السحابية تغيرت على جهاز آخر. لم يتم استبدال أي بيانات؛ راجع النسختين يدوياً.");
@@ -464,15 +484,8 @@ export default function App() {
 
       const localSnapshot=dataRef.current;
       const snapshot={...(latest.data&&typeof latest.data==="object"&&!Array.isArray(latest.data)?latest.data:{}),...localSnapshot};
-      const {data:saved,error:updateError}=await supabase.from("jory_business_data")
-        .update({data:snapshot})
-        .eq("organization_id",organizationId)
-        .eq("revision",Number(meta.revision))
-        .eq("updated_at",meta.updatedAt)
-        .select("revision,updated_at")
-        .maybeSingle();
-      if(updateError) throw updateError;
-      if(!saved) {
+      const saved=await callAlmustaqbal({method:"POST",data:snapshot,expectedRevision:Number(meta.revision)});
+      if(!saved?.success) {
         setCloudChecked(false);
         setCloudStatus("تعارض أثناء المزامنة التلقائية. احتفظ جوري ببيانات الجهاز ولم يكتب فوق النسخة السحابية.");
         return;
@@ -582,11 +595,9 @@ export default function App() {
     setCloudBusy(true);
     setCloudStatus("جارٍ فحص النسخة السحابية...");
     try {
-      const {data:row,error}=await supabase.from("jory_business_data")
-        .select("data,revision,updated_at")
-        .eq("organization_id",organizationId)
-        .maybeSingle();
-      if(error) throw error;
+      const response=await callAlmustaqbal({method:"GET"});
+      const row=response.data;
+      if(row?.data && typeof row.data==="string") row.data=JSON.parse(row.data);
       setCloudChecked(true);
       if(!row) {
         setCloudRevision(null);
@@ -650,11 +661,8 @@ export default function App() {
             const localRaw=await AsyncStorage.getItem(storageKey);
             const backupKey=storageKey+":pre-cloud-upload:"+Date.now();
             await AsyncStorage.setItem(backupKey,localRaw||JSON.stringify(localSnapshot));
-            const {data:latest,error:readError}=await supabase.from("jory_business_data")
-              .select("revision,updated_at")
-              .eq("organization_id",organizationId)
-              .maybeSingle();
-            if(readError) throw readError;
+            const response=await callAlmustaqbal({method:"GET"});
+            const latest=response.data;
 
             if(latest) {
               if(cloudRevision===null || (Number(latest.revision)!==cloudRevision || latest.updated_at!==cloudUpdatedAt)) {
@@ -663,15 +671,8 @@ export default function App() {
                 Alert.alert("تم إيقاف الرفع","هناك نسخة سحابية أحدث. لم يتم استبدال أي بيانات.");
                 return;
               }
-              const {data:saved,error}=await supabase.from("jory_business_data")
-                .update({data:uploadSnapshot})
-                .eq("organization_id",organizationId)
-                .eq("revision",cloudRevision)
-                .eq("updated_at",cloudUpdatedAt)
-                .select("revision,updated_at")
-                .maybeSingle();
-              if(error) throw error;
-              if(!saved) {
+              const saved=await callAlmustaqbal({method:"POST",data:uploadSnapshot,expectedRevision:cloudRevision});
+              if(!saved?.success) {
                 setCloudChecked(false);
                 setCloudStatus("تعارض أثناء الرفع. افحص السحابة مجدداً.");
                 Alert.alert("تم إيقاف الرفع","تغيرت النسخة السحابية أثناء العملية. بيانات الجهاز لم تتغير.");
@@ -691,11 +692,8 @@ export default function App() {
                 Alert.alert("تم إيقاف الرفع","تغيرت حالة النسخة السحابية. لم يتم رفع البيانات.");
                 return;
               }
-              const {data:saved,error}=await supabase.from("jory_business_data")
-                .insert({organization_id:organizationId,data:uploadSnapshot})
-                .select("revision,updated_at")
-                .single();
-              if(error) throw error;
+              const saved=await callAlmustaqbal({method:"POST",data:uploadSnapshot,expectedRevision:0});
+              if(!saved?.success) throw new Error("لم يتم إنشاء النسخة الأولى في المستقبل.");
               setCloudRevision(Number(saved.revision));
               setCloudRemoteData({...uploadSnapshot});
               setCloudUpdatedAt(saved.updated_at||"");
@@ -729,11 +727,9 @@ export default function App() {
           const localSnapshot=dataRef.current;
           setCloudBusy(true);
           try {
-            const {data:latest,error:readError}=await supabase.from("jory_business_data")
-              .select("data,revision,updated_at")
-              .eq("organization_id",organizationId)
-              .maybeSingle();
-            if(readError) throw readError;
+            const response=await callAlmustaqbal({method:"GET"});
+            const latest=response.data;
+            if(latest?.data && typeof latest.data==="string") latest.data=JSON.parse(latest.data);
             if(!latest || (Number(latest.revision)!==cloudRevision || latest.updated_at!==cloudUpdatedAt)) {
               if(latest && latest.data && typeof latest.data==="object" && !Array.isArray(latest.data)) {
                 setCloudRevision(Number(latest.revision));
