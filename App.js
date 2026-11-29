@@ -10,8 +10,8 @@ import { supabase, isSupabaseConfigured } from "./src/lib/supabase";
 
 const OFFLINE_MODE = false; // Cloud authentication is enabled; local-first storage remains available.
 const KEY = "jouri-business-data-v1";
-const BASE_C = { ink:"#123B32", muted:"#687A73", brand:"#176B55", pale:"#E7F2EC", line:"#E2EAE5", bg:"#F3F7F4", white:"#FFFFFF", red:"#B54747", gold:"#D99B25", inputBg:"#F7FAF8", inputLine:"#DCE7E0", hero:"#123B32", heroBorder:"#285A4B", heroText:"#FFFFFF", heroSub:"#D5DFEA", heroCaption:"#C0D8CC", heroEyebrow:"#B9D6C7", syncPill:"#285447", syncText:"#E2F2E8", syncDot:"#8FD2A8", logoBg:"#DDEDE4", logoBorder:"#C9DFD2", onBrand:"#FFFFFF", softBorder:"#D4E6DA", arrow:"#A2B4AA" };
-const THEMES = { green: {}, blue: { ink:"#1B2D48", muted:"#697A94", brand:"#2459A6", pale:"#E8F0FF", line:"#DDE5F2", bg:"#F4F7FC", white:"#FFFFFF", red:"#B54747", gold:"#C58B22", inputBg:"#F7F9FD", inputLine:"#D8E2F0", hero:"#1B2D48", heroBorder:"#344B70", heroText:"#FFFFFF", heroSub:"#DCE6F5", heroCaption:"#C9D7EB", heroEyebrow:"#D0DDF0", syncPill:"#30476B", syncText:"#F1F5FC", syncDot:"#9FC0F2", logoBg:"#E8F0FF", logoBorder:"#C8D8F2", onBrand:"#FFFFFF", softBorder:"#CBD9ED", arrow:"#9AAAC2" }, dark: { ink:"#EAF3EF", muted:"#A9BBB3", brand:"#45B58E", pale:"#1D3B32", line:"#2B413A", bg:"#0E1716", white:"#182522", red:"#FF8585", gold:"#E6B95C", inputBg:"#101C19", inputLine:"#314740", hero:"#132A24", heroBorder:"#315B4B", heroText:"#F1F7F4", heroSub:"#D1E2D9", heroCaption:"#B9D5C8", heroEyebrow:"#C6E1D4", syncPill:"#24483B", syncText:"#F0FAF4", syncDot:"#8FD2A8", logoBg:"#203A31", logoBorder:"#35594B", onBrand:"#071B14", softBorder:"#315B4B", arrow:"#9BB4A8" } };
+const BASE_C = { ink:"#123B32", muted:"#687A73", brand:"#176B55", pale:"#E7F2EC", line:"#E2EAE5", bg:"#F3F7F4", white:"#FFFFFF", red:"#B54747", gold:"#D99B25", inputBg:"#F7FAF8", inputLine:"#DCE7E0", hero:"#123B32", heroBorder:"#285A4B", heroText:"#FFFFFF", heroSub:"#D5DFEA", heroCaption:"#C0D8CC", heroEyebrow:"#B9D6C7", syncPill:"#285447", syncText:"#E2F2E8", syncDot:"#8FD2A8", logoBg:"#DDEDE4", logoBorder:"#C9DFD2", onBrand:"#FFFFFF", softBorder:"#D4E6DA", arrow:"#A2B4AA", errorBg:"#FCE8E8" };
+const THEMES = { green: {}, blue: { ink:"#1B2D48", muted:"#697A94", brand:"#2459A6", pale:"#E8F0FF", line:"#DDE5F2", bg:"#F4F7FC", white:"#FFFFFF", red:"#B54747", gold:"#C58B22", inputBg:"#F7F9FD", inputLine:"#D8E2F0", hero:"#1B2D48", heroBorder:"#344B70", heroText:"#FFFFFF", heroSub:"#DCE6F5", heroCaption:"#C9D7EB", heroEyebrow:"#D0DDF0", syncPill:"#30476B", syncText:"#F1F5FC", syncDot:"#9FC0F2", logoBg:"#E8F0FF", logoBorder:"#C8D8F2", onBrand:"#FFFFFF", softBorder:"#CBD9ED", arrow:"#9AAAC2", errorBg:"#FCE8E8" }, dark: { ink:"#EAF3EF", muted:"#A9BBB3", brand:"#45B58E", pale:"#1D3B32", line:"#2B413A", bg:"#0E1716", white:"#182522", red:"#FF8585", gold:"#E6B95C", inputBg:"#101C19", inputLine:"#314740", hero:"#132A24", heroBorder:"#315B4B", heroText:"#F1F7F4", heroSub:"#D1E2D9", heroCaption:"#B9D5C8", heroEyebrow:"#C6E1D4", syncPill:"#24483B", syncText:"#F0FAF4", syncDot:"#8FD2A8", logoBg:"#203A31", logoBorder:"#35594B", onBrand:"#071B14", softBorder:"#315B4B", arrow:"#9BB4A8", errorBg:"#3A2525" } };
 let C = { ...BASE_C };
 // Replace null with require("./assets/jory-logo.png") when the approved logo file is added.
 const BRAND_LOGO = null;
@@ -36,7 +36,7 @@ const money = n => (Number(n)||0).toLocaleString("en-US") + " ج.س";
 const stamp = () => new Date().toISOString();
 
 function Field({label,value,onChange,placeholder,keyboardType="default",secureTextEntry=false,autoCapitalize="sentences",autoCorrect=true}) {
-  return <View style={s.field}><Text style={s.label}>{label}</Text><TextInput value={value} onChangeText={onChange} placeholder={placeholder||label} placeholderTextColor="#98A2B3" keyboardType={keyboardType} secureTextEntry={secureTextEntry} autoCapitalize={autoCapitalize} autoCorrect={autoCorrect} style={s.input}/></View>;
+  return <View style={s.field}><Text style={s.label}>{label}</Text><TextInput value={value} onChangeText={onChange} placeholder={placeholder||label} placeholderTextColor={C.muted} keyboardType={keyboardType} secureTextEntry={secureTextEntry} autoCapitalize={autoCapitalize} autoCorrect={autoCorrect} style={s.input}/></View>;
 }
 const ReadOnlyContext = React.createContext(false);
 function Btn({title,onPress,secondary=false,disabled=false}) {
@@ -1362,7 +1362,7 @@ export default function App() {
       <Text style={s.heroTitle}>أهلاً بك في جوري</Text>
       <Text style={s.heroSub}>إدارة أعمالك.. بصورة أوضح وقرار أسرع</Text>
       <Text style={s.heroCaption}>{organizationRole==="employee"?"صلاحية الموظف • تسجيل المبيعات فقط":organizationRole==="supervisor"?"صلاحية المشرف • المبيعات والمخزون والإنتاج":organizationRole==="viewer"?"وضع المشاهدة • دون تعديل":"معاً.. نحو نجاح أكبر"}</Text>
-      {operationalError?<Text style={[s.status,{color:"#FFD6D6"}]}>{operationalError}</Text>:null}
+      {operationalError?<Text style={[s.status,{color:C.red,backgroundColor:C.errorBg,padding:10,borderRadius:10}]}>{operationalError}</Text>:null}
       {["supervisor","employee","viewer"].includes(organizationRole)&&!operationalReady&&!operationalError?<Text style={s.hint}>جارٍ تحميل بيانات المؤسسة من السحابة...</Text>:null}
     </View>
 
@@ -1540,7 +1540,7 @@ export default function App() {
     <Field label="اسم الوصفة" value={recipeName} onChange={setRecipeName} placeholder="مثال: وصفة صابون TRUST"/>
     <Field label="اسم المنتج النهائي" value={recipeProduct} onChange={setRecipeProduct}/>
     <Field label="الكمية الأساسية الناتجة" value={recipeOutput} onChange={setRecipeOutput} keyboardType="decimal-pad"/>
-    <View style={s.field}><Text style={s.label}>المواد الخام للوصفة</Text><TextInput value={recipeMaterials} onChangeText={setRecipeMaterials} multiline numberOfLines={4} placeholder={"صابون خام | 20\nعبوات 350 مل | 50"} placeholderTextColor="#98A2B3" textAlignVertical="top" style={[s.input,{minHeight:100}]}/></View>
+    <View style={s.field}><Text style={s.label}>المواد الخام للوصفة</Text><TextInput value={recipeMaterials} onChangeText={setRecipeMaterials} multiline numberOfLines={4} placeholder={"صابون خام | 20\nعبوات 350 مل | 50"} placeholderTextColor={C.muted} textAlignVertical="top" style={[s.input,{minHeight:100}]}/></View>
     <Btn title="حفظ الوصفة القياسية" onPress={addRecipe}/>
   </Card>{(data.recipes||[]).length===0?<Empty>لم تُحفظ وصفات بعد.</Empty>:(data.recipes||[]).map(recipe=><Card key={recipe.id}><Text style={s.cardTitle}>{recipe.name}</Text><Text style={s.hint}>المنتج: {recipe.productName} • الكمية الأساسية: {recipe.baseOutput}</Text><Text style={s.hint}>المواد: {recipe.materials.map(x=>x.itemName+" ("+x.quantity+")").join("، ")}</Text><Btn title="استخدام هذه الوصفة للإنتاج" onPress={()=>{setSelectedRecipeId(recipe.id);setProductionProduct(recipe.productName);setProductionOutput(String(recipe.baseOutput));setProductionMaterials("");}} secondary/></Card>)}
   <Section>تسجيل دفعة إنتاج</Section><Text style={s.body}>أدخل المنتج النهائي والمواد الخام. يجب أن تكون المواد الخام مسجلة في المخزون ولها تكلفة شراء.</Text><Card>
@@ -1549,7 +1549,7 @@ export default function App() {
     <Field label="الكمية المنتجة" value={productionOutput} onChange={setProductionOutput} keyboardType="decimal-pad"/>
     <Field label="رقم التشغيلة (يُنشأ تلقائياً إذا تُرك فارغاً)" value={productionLot} onChange={setProductionLot} placeholder="مثال: TRUST-2026-001"/>
     {selectedRecipeId && previewOutput>0?<Card><Text style={s.cardTitle}>تقدير ما قبل الإنتاج</Text>{productionPreview.map(x=><Text key={x.name} style={s.hint}>{x.name}: مطلوب {x.required.toFixed(2)} • متاح {x.available} • تكلفة تقديرية {money(x.required*x.unitCost)}</Text>)}<Text style={s.hint}>إجمالي تكلفة الدفعة المتوقعة: {money(previewTotal)}</Text><Text style={s.hint}>تكلفة الوحدة المتوقعة: {money(previewTotal/previewOutput)}</Text><Text style={[s.status,{color:previewHasIssue?C.red:C.brand}]}>{previewHasIssue?"تنبيه: راجع الرصيد أو تكلفة إحدى المواد قبل الإنتاج":"المواد متاحة وتكاليفها مسجلة"}</Text></Card>:null}
-    {!selectedRecipeId?<View style={s.field}><Text style={s.label}>المواد الخام المستهلكة (مادة في كل سطر)</Text><TextInput value={productionMaterials} onChangeText={setProductionMaterials} multiline numberOfLines={5} placeholder={"مثال:\nصابون خام | 20\nعبوات 350 مل | 50"} placeholderTextColor="#98A2B3" textAlignVertical="top" style={[s.input,{minHeight:120}]}/><Text style={s.hint}>الصيغة: اسم المادة | الكمية. استخدم سطراً مستقلاً لكل مادة.</Text></View>:<Btn title="إلغاء الوصفة واستخدام مواد يدوية" onPress={()=>setSelectedRecipeId("")} secondary/>}
+    {!selectedRecipeId?<View style={s.field}><Text style={s.label}>المواد الخام المستهلكة (مادة في كل سطر)</Text><TextInput value={productionMaterials} onChangeText={setProductionMaterials} multiline numberOfLines={5} placeholder={"مثال:\nصابون خام | 20\nعبوات 350 مل | 50"} placeholderTextColor={C.muted} textAlignVertical="top" style={[s.input,{minHeight:120}]}/><Text style={s.hint}>الصيغة: اسم المادة | الكمية. استخدم سطراً مستقلاً لكل مادة.</Text></View>:<Btn title="إلغاء الوصفة واستخدام مواد يدوية" onPress={()=>setSelectedRecipeId("")} secondary/>}
     <Field label="تكاليف إضافية للدفعة (اختياري)" value={productionExtraCost} onChange={setProductionExtraCost} keyboardType="decimal-pad"/>
     <Field label="ملاحظات (اختياري)" value={productionNote} onChange={setProductionNote}/>
     <Btn title="حفظ دفعة الإنتاج" onPress={addProduction}/>
@@ -1651,8 +1651,8 @@ export default function App() {
       <Field label="اسم التجربة أو المشروع" value={labTitle} onChange={setLabTitle}/>
       <Text style={s.label}>نوع العمل</Text><View style={s.roleRow}>{["تطوير تركيبة","محاكاة عملية","تحليل جودة","حساب تكلفة","دراسة صلاحية","مراجعة علمية"].map(v=><Pressable key={v} onPress={()=>setLabType(v)} style={[s.roleChip,labType===v&&s.roleSelected]}><Text style={labType===v?s.roleSelectedText:s.roleText}>{v}</Text></Pressable>)}</View>
       <Field label="المنتج أو العملية" value={labProduct} onChange={setLabProduct} placeholder="مثال: صابون سائل أو تبلور السكر"/>
-      <View style={s.field}><Text style={s.label}>المكونات والمدخلات والافتراضات</Text><TextInput value={labInputs} onChangeText={setLabInputs} multiline numberOfLines={4} placeholder="المادة | الكمية | الوحدة، أو ظروف التشغيل" placeholderTextColor="#98A2B3" textAlignVertical="top" style={[s.input,{minHeight:95}]}/></View>
-      <View style={s.field}><Text style={s.label}>النتائج والملاحظات</Text><TextInput value={labResults} onChangeText={setLabResults} multiline numberOfLines={4} placeholder="النتائج، الحسابات، الملاحظات والقيود" placeholderTextColor="#98A2B3" textAlignVertical="top" style={[s.input,{minHeight:95}]}/></View>
+      <View style={s.field}><Text style={s.label}>المكونات والمدخلات والافتراضات</Text><TextInput value={labInputs} onChangeText={setLabInputs} multiline numberOfLines={4} placeholder="المادة | الكمية | الوحدة، أو ظروف التشغيل" placeholderTextColor={C.muted} textAlignVertical="top" style={[s.input,{minHeight:95}]}/></View>
+      <View style={s.field}><Text style={s.label}>النتائج والملاحظات</Text><TextInput value={labResults} onChangeText={setLabResults} multiline numberOfLines={4} placeholder="النتائج، الحسابات، الملاحظات والقيود" placeholderTextColor={C.muted} textAlignVertical="top" style={[s.input,{minHeight:95}]}/></View>
       <Field label="رابط مرجع علمي أو مصدر" value={labEvidence} onChange={setLabEvidence} autoCapitalize="none"/>
       <Btn title="إعداد خطة التجربة ومراجعة السلامة" secondary onPress={generateLabGuidance}/>
       {labGuidance?<Card><Text style={s.cardTitle}>خطة العمل المقترحة</Text><Text style={s.body}>{labGuidance}</Text></Card>:null}
@@ -1719,7 +1719,7 @@ export default function App() {
       <Text style={[s.status,{color:storageError?C.red:C.brand}]}>{storageError?"يوجد خطأ في الحفظ المحلي":"حالة التخزين المحلي: متاح"}</Text>
       <Text style={s.body}>يمكنك مشاركة ملف JSON مع ChatGPT لتحليله، ثم لصق JSON الناتج أدناه ودمجه دون استبدال السجلات الحالية.</Text>
       <Btn title="تصدير البيانات إلى ChatGPT (JSON)" onPress={shareBackup}/>
-      <View style={s.field}><Text style={s.label}>استعادة نسخة JSON</Text><TextInput value={backupText} onChangeText={setBackupText} multiline numberOfLines={5} placeholder="الصق محتوى النسخة الاحتياطية هنا" placeholderTextColor="#98A2B3" textAlignVertical="top" style={[s.input,{minHeight:110}]}/></View>
+      <View style={s.field}><Text style={s.label}>استعادة نسخة JSON</Text><TextInput value={backupText} onChangeText={setBackupText} multiline numberOfLines={5} placeholder="الصق محتوى النسخة الاحتياطية هنا" placeholderTextColor={C.muted} textAlignVertical="top" style={[s.input,{minHeight:110}]}/></View>
       <Btn title="دمج بيانات ChatGPT بأمان" onPress={mergeChatGPTData}/>
       <Btn title="استعادة نسخة كاملة (استبدال)" onPress={restoreBackup} secondary/>
     </Card>
