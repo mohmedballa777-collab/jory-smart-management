@@ -47,6 +47,7 @@ export default function App() {
   const [organizationId,setOrganizationId] = useState("");
   const [organizationRole,setOrganizationRole] = useState("");
   const [organizationName,setOrganizationName] = useState("معامل جوري للصناعات المتعددة");
+  const [availableMemberships,setAvailableMemberships] = useState([]);
   const [membershipLoading,setMembershipLoading] = useState(false);
   const [cloudBusy,setCloudBusy] = useState(false);
   const [cloudChecked,setCloudChecked] = useState(false);
@@ -190,64 +191,44 @@ export default function App() {
   }, [storageKey]);
 
   const loadMembership = async userId => {
-    if(!supabase || !userId) { setOrganizationId(""); setOrganizationRole(""); return; }
-    setMembershipLoading(true);
-    const { data: membership, error } = await supabase
-      .from("jory_memberships")
-      .select("organization_id,role")
-      .eq("user_id", userId)
-      .limit(1)
-      .maybeSingle();
-    if(error) setAuthMessage("تعذر قراءة عضوية الحساب: " + error.message);
-    setOrganizationId(membership?.organization_id || "");
-    setOrganizationRole(membership?.role || "");
-    setMembershipLoading(false);
-  };
-
-  useEffect(() => {
-    if(OFFLINE_MODE || !isSupabaseConfigured || !supabase) return;
-    let active = true;
-    supabase.auth.getSession().then(({data,error}) => {
-      if(!active) return;
-      if(error) setAuthMessage("تعذر استعادة جلسة الدخول: " + error.message);
-      const session=data?.session || null;
-      setAuthSession(session);
-      if(session?.user?.id) loadMembership(session.user.id);
-      setAuthReady(true);
-    }).catch(error => {
-      if(active) { setAuthMessage("تعذر الاتصال بالمصادقة: " + error.message); setAuthReady(true); }
-    });
-    const {data:{subscription}} = supabase.auth.onAuthStateChange((_event,session) => {
-      setAuthSession(session || null);
-      setOrganizationId("");
-      setOrganizationRole("");
-      if(session?.user?.id) loadMembership(session.user.id);
-      else setMembershipLoading(false);
-    });
-    return () => { active=false; subscription.unsubscribe(); };
-  }, []);
-
-  const submitAuth = async () => {
-    const email=authEmail.trim().toLowerCase();
-    if(!email || !authPassword || authPassword.length<6) {
-      Alert.alert("بيانات الدخول","أدخل بريداً إلكترونياً وكلمة مرور من 6 أحرف على الأقل."); return;
+    if(!supabase || !userId) {
+      setOrganizationId(""); setOrganizationRole(""); setAvailableMemberships([]);
+      return;
     }
-    setAuthBusy(true); setAuthMessage("");
+    setMembershipLoading(true);
     try {
-      const result = authMode==="signup"
-        ? await supabase.auth.signUp({email,password:authPassword})
-        : await supabase.auth.signInWithPassword({email,password:authPassword});
-      if(result.error) throw result.error;
-      if(authMode==="signup" && !result.data.session) {
-        setAuthMessage("تم إنشاء طلب الحساب. راجع بريدك لتأكيده، ثم ارجع وسجّل الدخول.");
-      } else if(result.data.session) {
-        setAuthSession(result.data.session);
-        await loadMembership(result.data.user.id);
-        setAuthMessage("تم تسجيل الدخول. إذا لم تكن هناك مؤسسة مرتبطة، أنشئ مؤسسة جوري.");
+      const { data: memberships, error } = await supabase
+        .from("jory_memberships")
+        .select("organization_id,role,jory_organizations(name)")
+        .eq("user_id", userId)
+        .order("organization_id", { ascending: true });
+      if(error) throw error;
+      const rows=memberships||[];
+      setAvailableMemberships(rows);
+      if(rows.length===1) {
+        setOrganizationId(rows[0].organization_id);
+        setOrganizationRole(rows[0].role||"");
+        setOrganizationName(rows[0].jory_organizations?.name||"معامل جوري للصناعات المتعددة");
+      } else {
+        setOrganizationId("");
+        setOrganizationRole("");
+        if(rows.length>1) setAuthMessage("حسابك مرتبط بأكثر من مؤسسة. اختر المؤسسة التي تريد العمل عليها.");
       }
     } catch(error) {
-      setAuthMessage(error.message || "تعذر إكمال العملية.");
-    } finally { setAuthBusy(false); }
+      setOrganizationId(""); setOrganizationRole("");
+      setAvailableMemberships([]);
+      setAuthMessage("تعذر قراءة عضويات الحساب: " + (error.message||"خطأ غير معروف"));
+    } finally {
+      setMembershipLoading(false);
+    }
+  };
+
+  const chooseOrganization = membership => {
+    if(!membership?.organization_id) return;
+    setOrganizationId(membership.organization_id);
+    setOrganizationRole(membership.role||"");
+    setOrganizationName(membership.jory_organizations?.name||"معامل جوري للصناعات المتعددة");
+    setAuthMessage("تم اختيار المؤسسة. صلاحيتك الحالية: "+(membership.role||"غير محددة"));
   };
 
   const createOrganization = async () => {
@@ -401,6 +382,11 @@ export default function App() {
   },[organizationId,organizationRole,loading,loadedStorageKey,storageKey]);
 
   const persist = async next => {
+    // Cloud members currently have read-only RLS access; never imply a local-only edit was saved to the shared organization.
+    if(organizationId && !["owner","admin"].includes(organizationRole)) {
+      Alert.alert("صلاحية مشاهدة فقط","حسابك عضو للقراءة في مؤسسة جوري. اطلب من مالك المؤسسة أو المدير الإداري منحك صلاحية مناسبة قبل تعديل البيانات.");
+      return;
+    }
     setData(next);
     dataRef.current=next;
     try {
@@ -1416,6 +1402,14 @@ export default function App() {
         <Field label="كلمة المرور (6 أحرف على الأقل)" value={authPassword} onChange={setAuthPassword} secureTextEntry autoCapitalize="none"/>
         <Btn title={authBusy ? "جارٍ التنفيذ..." : authMode==="signin" ? "تسجيل الدخول" : "إنشاء حساب"} onPress={submitAuth}/>
         <Btn title={authMode==="signin" ? "ليس لديك حساب؟ أنشئ حساباً" : "لديك حساب؟ سجّل الدخول"} onPress={()=>{setAuthMode(authMode==="signin"?"signup":"signin");setAuthMessage("");}} secondary/>
+      </> : availableMemberships.length>1 ? <>
+        <Text style={s.body}>اختر المؤسسة المطلوبة. لن يتم تغيير أدوار أو صلاحيات عضويتك بمجرد الاختيار.</Text>
+        {availableMemberships.map(m=><Card key={m.organization_id}>
+          <Text style={s.cardTitle}>{m.jory_organizations?.name||"مؤسسة جوري"}</Text>
+          <Text style={s.hint}>الدور: {m.role||"غير محدد"}</Text>
+          <Btn title={organizationId===m.organization_id?"المؤسسة المختارة":"اختيار هذه المؤسسة"} onPress={()=>chooseOrganization(m)} secondary={organizationId!==m.organization_id}/>
+        </Card>)}
+        <Btn title="تسجيل الخروج" onPress={signOut} secondary/>
       </> : <>
         <Field label="اسم المؤسسة" value={organizationName} onChange={setOrganizationName}/>
         <Btn title={authBusy ? "جارٍ الإنشاء..." : "إنشاء المؤسسة وتعييني مالكاً"} onPress={createOrganization}/>
