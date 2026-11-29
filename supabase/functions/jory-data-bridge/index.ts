@@ -42,12 +42,14 @@ Deno.serve(async (req: Request) => {
   const authorization = req.headers.get("Authorization") || "";
   if (!url || !key) return reply({ error: "backend_not_configured" }, 503);
   if (!authorization.startsWith("Bearer ")) return reply({ error: "authentication_required" }, 401);
+  const accessToken = authorization.slice("Bearer ".length).trim();
+  if (!accessToken) return reply({ error: "authentication_required" }, 401);
   const supabase = createClient(url, key, {
     global: { headers: { Authorization: authorization } },
     auth: { persistSession: false, autoRefreshToken: false },
   });
   try {
-    const { data: userResult, error: userError } = await supabase.auth.getUser();
+    const { data: userResult, error: userError } = await supabase.auth.getUser(accessToken);
     if (userError || !userResult.user) return reply({ error: "invalid_session" }, 401);
     if (req.method === "GET") {
       const params = new URL(req.url).searchParams;
@@ -62,10 +64,20 @@ Deno.serve(async (req: Request) => {
           if (error) return reply({ error: "export_failed", resource: name, detail: error.message }, 403);
           output[name] = data || [];
         }
+        const { data: snapshot, error: snapshotError } = await supabase.from("jory_business_data")
+          .select("data,revision,updated_at").eq("organization_id", organizationId).maybeSingle();
+        if (snapshotError) return reply({ error: "snapshot_export_failed", detail: snapshotError.message }, 403);
+        output.business_snapshot = snapshot ? [snapshot] : [];
         return reply({ organization_id: organizationId, exported_at: new Date().toISOString(), data: output });
       }
+      if (resource === "business_snapshot") {
+        const { data, error } = await supabase.from("jory_business_data")
+          .select("data,revision,updated_at").eq("organization_id", organizationId).maybeSingle();
+        if (error) return reply({ error: "export_failed", detail: error.message }, 403);
+        return reply({ organization_id: organizationId, resource, exported_at: new Date().toISOString(), count: data ? 1 : 0, rows: data ? [data] : [] });
+      }
       const table = resources[resource];
-      if (!table) return reply({ error: "unsupported_resource", allowed: Object.keys(resources) }, 400);
+      if (!table) return reply({ error: "unsupported_resource", allowed: [...Object.keys(resources), "business_snapshot"] }, 400);
       const { data, error } = await supabase.from(table).select("*").eq("organization_id", organizationId).order("created_at", { ascending: false }).limit(limit);
       if (error) return reply({ error: "export_failed", detail: error.message }, 403);
       return reply({ organization_id: organizationId, resource, exported_at: new Date().toISOString(), count: data?.length || 0, rows: data || [] });
