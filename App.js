@@ -394,6 +394,11 @@ export default function App() {
   },[organizationId,organizationRole,loading,loadedStorageKey,storageKey]);
 
   const persist = async next => {
+    // Cloud members currently have read-only RLS access; never imply a local-only edit was saved to the shared organization.
+    if(organizationId && !["owner","admin"].includes(organizationRole)) {
+      Alert.alert("صلاحية مشاهدة فقط","حسابك عضو للقراءة في مؤسسة جوري. اطلب من مالك المؤسسة أو المدير الإداري منحك صلاحية مناسبة قبل تعديل البيانات.");
+      return;
+    }
     setData(next);
     dataRef.current=next;
     try {
