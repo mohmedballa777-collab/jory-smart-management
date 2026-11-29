@@ -37,4 +37,4 @@ jobs:
         with:
           deno-version: v2.x
       - name: Type-check invitation Edge Function
-        run: deno check supabase/functions/jory-invite-member/index.ts
+        run: deno check supabase/functions/jory-invite-member/index.ts supabase/functions/jory-manage-member/index.ts
