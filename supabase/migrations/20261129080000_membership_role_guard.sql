@@ -1,5 +1,5 @@
--- Prevent organization admins from granting admin or owner roles directly through PostgREST.
--- Owners may grant admin; no one may change or delete an existing owner membership.
+-- Enforce role assignment and management boundaries at the database layer.
+-- Owners can manage all non-owner memberships; admins can manage ordinary members only.
 drop policy if exists jory_members_add_admin on public.jory_memberships;
 create policy jory_members_add_admin
 on public.jory_memberships
@@ -19,9 +19,21 @@ to authenticated
 using (
   private.jory_is_admin(organization_id)
   and role <> 'owner'
+  and (private.jory_is_owner(organization_id) or role <> 'admin')
 )
 with check (
   private.jory_is_admin(organization_id)
   and role <> 'owner'
   and (role <> 'admin' or private.jory_is_owner(organization_id))
+);
+
+drop policy if exists jory_members_delete_admin on public.jory_memberships;
+create policy jory_members_delete_admin
+on public.jory_memberships
+for delete
+to authenticated
+using (
+  private.jory_is_admin(organization_id)
+  and role <> 'owner'
+  and (private.jory_is_owner(organization_id) or role <> 'admin')
 );
