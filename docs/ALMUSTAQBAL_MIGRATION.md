@@ -14,7 +14,13 @@ Every data request requires `Authorization: Bearer <Supabase access token>`. The
 
 ## Important migration status
 
-This bridge is deployed, but the Expo application has **not yet been switched** to it. The app continues to use Supabase for its current snapshot synchronization and login/membership operations. Do not remove Supabase or treat D1 as the production source until the mobile client is updated and authenticated read/write tests pass.
+The Expo client now routes business snapshot reads and writes through `jory-data-api`:
+- Owner/admin snapshot inspection, upload, download, and automatic sync use the D1 bridge.
+- Staff snapshot loading uses the D1 bridge.
+- Supabase remains in place for sign-in, session refresh, organization creation, and membership discovery. This is intentional during the transition.
+- The client retains local AsyncStorage backups and checks the D1 revision before writing.
+
+The mobile-client integration is committed on the migration branch, but authenticated device-level read/write and conflict tests have **not yet been run**. The API hostname could not be smoke-tested from the connected execution environment because outbound requests were blocked there. Keep this PR in draft and keep Supabase enabled until a real signed-in device confirms the bridge works. Do not declare production cutover complete yet.
 
 ## CORS
 
