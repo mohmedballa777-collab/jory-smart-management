@@ -36,5 +36,5 @@ jobs:
         uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - name: Type-check invitation Edge Function
+      - name: Type-check Supabase Edge Functions
         run: deno check supabase/functions/jory-invite-member/index.ts supabase/functions/jory-manage-member/index.ts supabase/functions/jory-save-operational-data/index.ts

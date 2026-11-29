@@ -568,19 +568,33 @@ export default function App() {
       Alert.alert("افحص السحابة أولاً","اضغط فحص السحابة قبل رفع البيانات.");
       return;
     }
+    const localSnapshot=dataRef.current;
+    const cloudSnapshot=cloudRemoteData||{};
+    const keys=["sales","stock","productions","expenses","purchases","customers"];
+    const count=(snapshot,key)=>Array.isArray(snapshot?.[key])?snapshot[key].length:0;
+    const localCounts=Object.fromEntries(keys.map(key=>[key,count(localSnapshot,key)]));
+    const cloudCounts=Object.fromEntries(keys.map(key=>[key,count(cloudSnapshot,key)]));
+    const localSummary=keys.map(key=>key+": "+localCounts[key]).join(" • ");
+    const cloudSummary=keys.map(key=>key+": "+cloudCounts[key]).join(" • ");
+    const wouldLoseRecords=keys.some(key=>localCounts[key]<cloudCounts[key]);
+    if(wouldLoseRecords) {
+      Alert.alert("الرفع موقوف لحماية البيانات","بعض أعداد السجلات على الجهاز أقل من السحابة. لم يتم رفع أو حذف أي شيء. حمّل النسخة السحابية أو راجع السجلات يدوياً أولاً.\n\nعلى الجهاز: "+localSummary+"\n\nفي السحابة: "+cloudSummary);
+      return;
+    }
     Alert.alert(
-      "تأكيد رفع البيانات",
-      cloudRemoteData
-        ? "سيتم استبدال محتوى النسخة السحابية الحالية ببيانات هذا الجهاز. ستبقى النسخة المحلية محفوظة. هل تريد المتابعة؟"
-        : "سيتم إنشاء أول نسخة سحابية من بيانات هذا الجهاز. هل تريد المتابعة؟",
+      "مراجعة قبل رفع البيانات",
+      "سيتم اعتماد سجلات الجهاز للقوائم التشغيلية، مع الاحتفاظ بالحقول السحابية الأخرى. ستُحفظ نسخة احتياطية محلية تلقائياً قبل الرفع.\n\nعلى الجهاز: "+localSummary+"\n\nفي السحابة: "+cloudSummary+"\n\nهل تريد المتابعة؟",
       [
         {text:"إلغاء",style:"cancel"},
         {text:"تأكيد الرفع",onPress:async()=>{
           const localSnapshot=dataRef.current;
           const uploadSnapshot={...(cloudRemoteData||{}),...localSnapshot};
           setCloudBusy(true);
-          setCloudStatus("جارٍ التحقق من النسخة السحابية قبل الرفع...");
+          setCloudStatus("جارٍ حفظ نسخة احتياطية وفحص السحابة قبل الرفع...");
           try {
+            const localRaw=await AsyncStorage.getItem(storageKey);
+            const backupKey=storageKey+":pre-cloud-upload:"+Date.now();
+            await AsyncStorage.setItem(backupKey,localRaw||JSON.stringify(localSnapshot));
             const {data:latest,error:readError}=await supabase.from("jory_business_data")
               .select("revision,updated_at")
               .eq("organization_id",organizationId)
@@ -614,7 +628,7 @@ export default function App() {
               await AsyncStorage.setItem(syncMetaKey,JSON.stringify({revision:Number(saved.revision),updatedAt:saved.updated_at||""}));
               await AsyncStorage.removeItem(pendingSyncKey);
               if(dataRef.current!==localSnapshot) { await AsyncStorage.setItem(pendingSyncKey,String(Date.now())); scheduleAutomaticSync(); }
-              setCloudStatus("تم رفع بيانات هذا الجهاز بنجاح. المزامنة التلقائية مفعّلة للتعديلات القادمة.");
+              setCloudStatus("تم رفع بيانات هذا الجهاز بنجاح. حُفظت نسخة احتياطية محلية قبل الرفع. المزامنة التلقائية مفعّلة للتعديلات القادمة.");
             } else {
               if(cloudRevision!==null) {
                 setCloudChecked(false);
@@ -633,7 +647,7 @@ export default function App() {
               await AsyncStorage.setItem(syncMetaKey,JSON.stringify({revision:Number(saved.revision),updatedAt:saved.updated_at||""}));
               await AsyncStorage.removeItem(pendingSyncKey);
               if(dataRef.current!==localSnapshot) { await AsyncStorage.setItem(pendingSyncKey,String(Date.now())); scheduleAutomaticSync(); }
-              setCloudStatus("تم إنشاء أول نسخة سحابية بنجاح. المزامنة التلقائية مفعّلة للتعديلات القادمة.");
+              setCloudStatus("تم إنشاء أول نسخة سحابية بنجاح. حُفظت نسخة احتياطية محلية قبل الرفع. المزامنة التلقائية مفعّلة للتعديلات القادمة.");
             }
           } catch(error) {
             setCloudStatus("تعذر رفع البيانات: "+(error.message||"خطأ غير معروف"));
