@@ -244,6 +244,7 @@ export default function App() {
       setAuthSession(session || null);
       setOrganizationId("");
       setOrganizationRole("");
+      setAvailableMemberships([]);
       if(session?.user?.id) loadMembership(session.user.id);
       else setMembershipLoading(false);
     });
@@ -294,7 +295,7 @@ export default function App() {
     if(!supabase) return;
     const {error}=await supabase.auth.signOut();
     if(error) setAuthMessage("تعذر تسجيل الخروج: " + error.message);
-    else { setAuthSession(null); setOrganizationId(""); setOrganizationRole(""); }
+    else { setAuthSession(null); setOrganizationId(""); setOrganizationRole(""); setAvailableMemberships([]); }
   };
 
   const importLegacyLocalData = () => {
@@ -1067,7 +1068,7 @@ export default function App() {
 
   const sendCloudInvitation = async () => {
     const email=inviteEmail.trim().toLowerCase();
-    if(!email || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+    if(!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       setInviteMessage("أدخل بريداً إلكترونياً صحيحاً."); return;
     }
     if(!organizationId || !["owner","admin"].includes(organizationRole)) {
