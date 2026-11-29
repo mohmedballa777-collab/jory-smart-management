@@ -1408,13 +1408,19 @@ export default function App() {
         is_active:1,updated_at:stamp()
       }});
       setBookTitle("");setBookAuthor("");setBookUrl("");setBookDescription("");setBookLicense("");
-      setBookMessage("تمت إضافة المرجع إلى مكتبة المؤسسة.");
       await refreshLibrary();
+      setBookMessage("تمت إضافة المرجع إلى مكتبة المؤسسة.");
     } catch(error) {
       setBookMessage("تعذرت إضافة المرجع: "+(error.message||"خطأ في الاتصال"));
     } finally { setBookBusy(false); }
   };
 
+  const openLibraryBook = async book => {
+    const url=book?.source_url||book?.file_url;
+    if(!url) { Alert.alert("الرابط غير متاح","لم يُسجّل رابط لهذا المرجع."); return; }
+    try { await Linking.openURL(url); }
+    catch { Alert.alert("تعذر فتح المرجع","تحقق من اتصال الإنترنت أو افتح الرابط من المتصفح."); }
+  };
   const libraryCategories=["الكل","هندسة التصنيع الغذائي","عمليات التصنيع","حفظ الأغذية","صناعة السكر","الجودة وسلامة الغذاء","التعبئة والتغليف","المختبرات والتحليل"];
   const visibleLibraryBooks=libraryBooks.filter(book=>{
     const q=librarySearch.trim().toLowerCase();
@@ -1513,7 +1519,7 @@ export default function App() {
       {book.author?<Text style={s.libraryBookMeta}>المؤلف: {book.author}</Text>:null}
       {book.description?<Text style={s.body}>{book.description}</Text>:null}
       {book.license?<Text style={s.hint}>الإتاحة: {book.license}</Text>:null}
-      <Pressable onPress={()=>Linking.openURL(book.source_url||book.file_url||"")} style={s.libraryOpen}><Text style={s.libraryOpenText}>فتح المصدر / تنزيل الكتاب ↗</Text></Pressable>
+      <Pressable onPress={()=>openLibraryBook(book)} style={s.libraryOpen}><Text style={s.libraryOpenText}>فتح المصدر / تنزيل الكتاب ↗</Text></Pressable>
     </Card>)}
     {canManageOrganization?<Card>
       <Section>إضافة كتاب أو مرجع</Section>
