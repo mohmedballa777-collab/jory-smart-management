@@ -163,6 +163,10 @@ export default function App() {
   const [labInputs,setLabInputs] = useState("");
   const [labResults,setLabResults] = useState("");
   const [labEvidence,setLabEvidence] = useState("");
+  const [labProcedure,setLabProcedure] = useState("");
+  const [labMeasurements,setLabMeasurements] = useState("");
+  const [labSafety,setLabSafety] = useState("");
+  const [labWaste,setLabWaste] = useState("");
   const [labGuidance,setLabGuidance] = useState("");
   const [labMaterialName,setLabMaterialName] = useState("");
   const [labMaterialSpec,setLabMaterialSpec] = useState("");
@@ -1083,9 +1087,9 @@ export default function App() {
     if(!labTitle.trim() || !labInputs.trim()) {
       Alert.alert("بيانات التجربة ناقصة","أدخل اسم التجربة والمدخلات أو خطوات العمل."); return;
     }
-    const record={id:"lab-"+Date.now(),discipline:labDiscipline||"عام",category:labCategory||"غير مصنف",title:labTitle.trim(),objective:labObjective.trim(),hypothesis:labHypothesis.trim(),equipment:labEquipment.trim(),type:labType,product:labProduct.trim(),inputs:labInputs.trim(),results:labResults.trim(),evidence:labEvidence.trim(),guidance:labGuidance,status:"مسودة",date:stamp()};
+    const record={id:"lab-"+Date.now(),discipline:labDiscipline||"عام",category:labCategory||"غير مصنف",title:labTitle.trim(),objective:labObjective.trim(),hypothesis:labHypothesis.trim(),equipment:labEquipment.trim(),type:labType,product:labProduct.trim(),inputs:labInputs.trim(),procedure:labProcedure.trim(),measurements:labMeasurements.trim(),safety:labSafety.trim(),waste:labWaste.trim(),results:labResults.trim(),evidence:labEvidence.trim(),guidance:labGuidance,status:"مسودة",date:stamp()};
     await persist({...data,labExperiments:[...(data.labExperiments||[]),record]});
-    setLabTitle("");setLabObjective("");setLabHypothesis("");setLabEquipment("");setLabProduct("");setLabInputs("");setLabResults("");setLabEvidence("");setLabGuidance("");setLabCategory("عام");
+    setLabTitle("");setLabObjective("");setLabHypothesis("");setLabEquipment("");setLabProduct("");setLabInputs("");setLabProcedure("");setLabMeasurements("");setLabSafety("");setLabWaste("");setLabResults("");setLabEvidence("");setLabGuidance("");setLabCategory("عام");
     Alert.alert("تم حفظ التجربة","حُفظ سجل المعمل الافتراضي على الجهاز. إذا كانت المزامنة السحابية مهيأة فسيتم رفعه تلقائياً عند توفر الاتصال؛ وإلا يمكنك تأسيسها من إدارة السحابة.");
   };
 
@@ -1703,6 +1707,10 @@ export default function App() {
         <Field label="المنتج أو العملية" value={labProduct} onChange={setLabProduct}/>
         <Field label="الأجهزة والمعدات المستخدمة" value={labEquipment} onChange={setLabEquipment} placeholder="الأجهزة، السعة، وأرقام التعريف إن وجدت"/>
         <View style={s.field}><Text style={s.label}>المكونات والمدخلات والافتراضات</Text><TextInput value={labInputs} onChangeText={setLabInputs} multiline numberOfLines={4} placeholder="المادة | الكمية | الوحدة، أو ظروف التشغيل" placeholderTextColor={C.muted} textAlignVertical="top" style={[s.input,{minHeight:95}]}/></View>
+        <View style={s.field}><Text style={s.label}>بروتوكول وخطوات التنفيذ</Text><TextInput value={labProcedure} onChangeText={setLabProcedure} multiline numberOfLines={4} placeholder="رتّب الخطوات المعتمدة، مع الزمن والظروف والوحدات..." placeholderTextColor={C.muted} textAlignVertical="top" style={[s.input,{minHeight:95}]}/></View>
+        <View style={s.field}><Text style={s.label}>خطة القياسات والاختبارات</Text><TextInput value={labMeasurements} onChangeText={setLabMeasurements} multiline numberOfLines={3} placeholder="الخاصية، طريقة القياس، الجهاز، الوحدة، وعدد المكررات..." placeholderTextColor={C.muted} textAlignVertical="top" style={[s.input,{minHeight:82}]}/></View>
+        <View style={s.field}><Text style={s.label}>متطلبات السلامة والوقاية</Text><TextInput value={labSafety} onChangeText={setLabSafety} multiline numberOfLines={3} placeholder="مراجعة SDS، معدات الوقاية، التهوية، تقييم المخاطر..." placeholderTextColor={C.muted} textAlignVertical="top" style={[s.input,{minHeight:82}]}/></View>
+        <View style={s.field}><Text style={s.label}>التعامل مع المخلفات</Text><TextInput value={labWaste} onChangeText={setLabWaste} multiline numberOfLines={2} placeholder="نوع المخلفات وطريقة جمعها والتخلص المعتمدة..." placeholderTextColor={C.muted} textAlignVertical="top" style={[s.input,{minHeight:70}]}/></View>
         <View style={s.field}><Text style={s.label}>النتائج والملاحظات</Text><TextInput value={labResults} onChangeText={setLabResults} multiline numberOfLines={4} placeholder="النتائج، الحسابات، الملاحظات والقيود" placeholderTextColor={C.muted} textAlignVertical="top" style={[s.input,{minHeight:95}]}/></View>
         <Field label="رابط مرجع علمي أو مصدر" value={labEvidence} onChange={setLabEvidence} autoCapitalize="none"/>
         <Btn title="إعداد خطة التجربة ومراجعة السلامة" secondary onPress={generateLabGuidance}/>
@@ -1756,7 +1764,7 @@ export default function App() {
         ["ILO International Chemical Safety Cards","بطاقات السلامة الكيميائية","https://chemicalsafety.ilo.org/"]
       ]).map(source=><Card key={source[0]}><Text style={s.cardTitle}>{source[0]}</Text><Text style={s.body}>{source[1]}</Text><Btn title="فتح المصدر" secondary onPress={()=>Linking.openURL(source[2]).catch(()=>Alert.alert("تعذر فتح الرابط","انسخ الرابط وافتحه في المتصفح."))}/></Card>)}
       <Section>سجل تجارب {labDiscipline==="غذائية"?"الصناعات الغذائية":"الصناعات الكيميائية"}</Section>
-      {(data.labExperiments||[]).filter(x=>!x.discipline||x.discipline===labDiscipline).length===0?<Empty>لا توجد تجارب مسجلة في هذا التخصص.</Empty>:(data.labExperiments||[]).filter(x=>!x.discipline||x.discipline===labDiscipline).slice().reverse().map(x=><Card key={x.id}><Text style={s.cardTitle}>{x.title}</Text><Text style={s.hint}>{x.discipline} • {x.category||"غير مصنف"} • {x.type} • {x.product||"غير محدد"} • {new Date(x.date).toLocaleString("ar")}</Text>{x.objective?<Text style={s.body}>الهدف: {x.objective}</Text>:null}{x.hypothesis?<Text style={s.body}>الفرضية: {x.hypothesis}</Text>:null}{x.equipment?<Text style={s.body}>الأجهزة والمعدات: {x.equipment}</Text>:null}<Text style={s.body}>المدخلات: {x.inputs}</Text>{x.results?<Text style={s.body}>النتائج: {x.results}</Text>:null}{x.guidance?<Text style={s.body}>الخطة الإرشادية المحفوظة: {x.guidance}</Text>:null}{x.evidence?<Btn title="فتح المرجع" secondary onPress={()=>Linking.openURL(x.evidence).catch(()=>Alert.alert("تعذر فتح الرابط","تحقق من الرابط."))}/>:null}<Text style={s.status}>الحالة: {x.status}</Text></Card>)}
+      {(data.labExperiments||[]).filter(x=>!x.discipline||x.discipline===labDiscipline).length===0?<Empty>لا توجد تجارب مسجلة في هذا التخصص.</Empty>:(data.labExperiments||[]).filter(x=>!x.discipline||x.discipline===labDiscipline).slice().reverse().map(x=><Card key={x.id}><Text style={s.cardTitle}>{x.title}</Text><Text style={s.hint}>{x.discipline} • {x.category||"غير مصنف"} • {x.type} • {x.product||"غير محدد"} • {new Date(x.date).toLocaleString("ar")}</Text>{x.objective?<Text style={s.body}>الهدف: {x.objective}</Text>:null}{x.hypothesis?<Text style={s.body}>الفرضية: {x.hypothesis}</Text>:null}{x.equipment?<Text style={s.body}>الأجهزة والمعدات: {x.equipment}</Text>:null}<Text style={s.body}>المدخلات: {x.inputs}</Text>{x.procedure?<Text style={s.body}>خطوات التنفيذ: {x.procedure}</Text>:null}{x.measurements?<Text style={s.body}>القياسات: {x.measurements}</Text>:null}{x.safety?<Text style={s.body}>السلامة: {x.safety}</Text>:null}{x.waste?<Text style={s.body}>المخلفات: {x.waste}</Text>:null}{x.results?<Text style={s.body}>النتائج: {x.results}</Text>:null}{x.guidance?<Text style={s.body}>الخطة الإرشادية المحفوظة: {x.guidance}</Text>:null}{x.evidence?<Btn title="فتح المرجع" secondary onPress={()=>Linking.openURL(x.evidence).catch(()=>Alert.alert("تعذر فتح الرابط","تحقق من الرابط."))}/>:null}<Text style={s.status}>الحالة: {x.status}</Text></Card>)}
     </>}
   </>;
 
