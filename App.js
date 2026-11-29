@@ -72,6 +72,7 @@ export default function App() {
   const [cloudMemberships,setCloudMemberships] = useState([]);
   const [cloudMembershipsBusy,setCloudMembershipsBusy] = useState(false);
   const [cloudMembershipsError,setCloudMembershipsError] = useState("");
+  const [memberActionBusyId,setMemberActionBusyId] = useState("");
   const [backupText,setBackupText] = useState("");
   const [purchaseItem,setPurchaseItem] = useState("");
   const [purchaseQty,setPurchaseQty] = useState("");
@@ -1066,6 +1067,29 @@ export default function App() {
     } finally { setCloudMembershipsBusy(false); }
   };
 
+  const manageCloudMember = async (userId,action,role) => {
+    if(!organizationId || !["owner","admin"].includes(organizationRole)) return;
+    setMemberActionBusyId(userId);
+    try {
+      const {data:result,error}=await supabase.functions.invoke("jory-manage-member",{
+        body:{organizationId,userId,action,role}
+      });
+      if(error) throw error;
+      if(!result?.success) throw new Error(result?.error||"تعذر تنفيذ العملية.");
+      setInviteMessage(action==="remove"?"تمت إزالة عضوية الحساب من المؤسسة.":"تم تحديث دور العضو.");
+      await loadCloudMemberships();
+    } catch(error) {
+      setCloudMembershipsError("تعذر تنفيذ إدارة العضوية: "+(error.message||"خطأ غير معروف"));
+    } finally { setMemberActionBusyId(""); }
+  };
+
+  const confirmRemoveCloudMember = userId => {
+    Alert.alert("إزالة العضو","سيُمنع هذا الحساب من الوصول إلى هذه المؤسسة. لن يُحذف حسابه من Supabase.",[
+      {text:"إلغاء",style:"cancel"},
+      {text:"إزالة العضوية",style:"destructive",onPress:()=>manageCloudMember(userId,"remove")}
+    ]);
+  };
+
   const sendCloudInvitation = async () => {
     const email=inviteEmail.trim().toLowerCase();
     if(!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
@@ -1373,6 +1397,11 @@ export default function App() {
         <Text style={s.cardTitle}>حساب: {m.user_id.slice(0,8)}…{m.user_id.slice(-4)}</Text>
         <Text style={s.hint}>الدور: {m.role} • عدد الصلاحيات الإضافية: {Array.isArray(m.permissions)?m.permissions.length:0}</Text>
         <Text style={s.hint}>تاريخ العضوية: {m.created_at?new Date(m.created_at).toLocaleDateString("ar"):"غير متاح"}</Text>
+        {m.role==="owner" ? <Text style={s.status}>عضوية المالك محمية ولا يمكن تغييرها أو إزالتها من هنا.</Text> : <>
+          <Text style={s.label}>تغيير الدور</Text>
+          <View style={s.roleRow}>{(organizationRole==="owner"?[{v:"admin",t:"مدير إداري"},{v:"supervisor",t:"مشرف"},{v:"employee",t:"موظف"},{v:"viewer",t:"مشاهدة"}]:[{v:"supervisor",t:"مشرف"},{v:"employee",t:"موظف"},{v:"viewer",t:"مشاهدة"}]).map(x=><Pressable key={x.v} disabled={memberActionBusyId===m.user_id||m.role===x.v} onPress={()=>manageCloudMember(m.user_id,"set_role",x.v)} style={[s.roleChip,m.role===x.v&&s.roleSelected]}><Text style={m.role===x.v?s.roleSelectedText:s.roleText}>{x.t}</Text></Pressable>)}</View>
+          <Btn title={memberActionBusyId===m.user_id?"جارٍ التنفيذ...":"إزالة العضوية"} onPress={()=>confirmRemoveCloudMember(m.user_id)} disabled={memberActionBusyId===m.user_id} secondary/>
+        </>}
       </View>)}
     </Card>
   </>;
