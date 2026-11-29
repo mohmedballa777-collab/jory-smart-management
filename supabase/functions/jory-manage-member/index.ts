@@ -44,6 +44,7 @@ Deno.serve(async (req: Request) => {
   if (targetError) return json({ success: false, error: "Could not verify target membership." }, 500);
   if (!target) return json({ success: false, error: "Membership not found." }, 404);
   if (target.role === "owner") return json({ success: false, error: "Owner membership is protected." }, 403);
+  if (target.role === "admin" && actor.role !== "owner") return json({ success: false, error: "Only the owner may manage an admin membership." }, 403);
 
   if (action === "remove") {
     const { data:deleted, error } = await adminClient.from("jory_memberships").delete()
