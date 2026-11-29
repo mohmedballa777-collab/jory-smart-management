@@ -16,7 +16,10 @@
     "extra": {
       "appPurpose": "إدارة معامل جوري للصناعات المتعددة",
       "supabaseUrl": "https://auxoehfzccqdouimaiyh.supabase.co",
-      "supabasePublishableKey": "sb_publishable_xnGL7WDBgePV3QMovFQE6Q_yPxmXi8a"
+      "supabasePublishableKey": "sb_publishable_xnGL7WDBgePV3QMovFQE6Q_yPxmXi8a",
+      "eas": {
+        "projectId": "2ebb3993-12e4-4d8f-9ddf-be2308765020"
+      }
     },
     "plugins": [
       [
