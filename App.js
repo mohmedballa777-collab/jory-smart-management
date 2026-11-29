@@ -1364,7 +1364,7 @@ export default function App() {
 
   const canManageOrganization = OFFLINE_MODE || !isSupabaseConfigured || ["owner","admin"].includes(organizationRole);
   const canOpenScreen = value => {
-    if(value==="الإعدادات" || value==="الإدارات" || value==="المطور" || DEPARTMENTS.some(([name])=>name===value)) return true;
+    if(value==="الإعدادات" || value==="الإدارات" || value==="المطور" || value==="الاتصال بنا" || value==="المكتبة" || DEPARTMENTS.some(([name])=>name===value)) return true;
     if(value==="ملخص الأداء" || value==="التقارير" || value==="المعمل الافتراضي") return canManageOrganization || organizationRole==="viewer";
     if(canManageOrganization || organizationRole==="viewer") return true;
     if(organizationRole==="supervisor") return ["الرئيسية","الإدارات","المبيعات","المخزون","الإنتاج"].includes(value);
@@ -1408,11 +1408,13 @@ export default function App() {
     {title:"المعمل",subtitle:"الغذائي والكيميائي",icon:"🔬",target:"المعمل الافتراضي"},
     {title:"التقارير",subtitle:"التقارير والتحليلات",icon:"📈",target:"التقارير"},
     {title:"الإعدادات",subtitle:"إعدادات وتخصيص النظام",icon:"⚙️",target:"الإعدادات"},
+    {title:"المكتبة",subtitle:"المراجع والكتب والوثائق",icon:"📚",target:"المكتبة"},
+    {title:"الاتصال بنا",subtitle:"تواصل مباشرة مع المطور",icon:"✉️",target:"الاتصال بنا"},
     {title:"المطور",subtitle:"بيانات المطور",icon:"👨‍💻",target:"المطور"}
   ];
   const home = <View style={s.homeGrid}>
-    {homeTiles.filter(item=>canOpenScreen(item.target)).map((item,index)=><Pressable key={item.target} style={s.homeTile} onPress={()=>go(item.target)}>
-      <View style={s.homeTileTop}><Text style={s.homeTileNumber}>{String(index+1).padStart(2,"0")}</Text><View style={s.homeTileIcon}><Text style={s.homeTileIconText}>{item.icon}</Text></View></View>
+    {homeTiles.filter(item=>canOpenScreen(item.target)).map(item=><Pressable key={item.target} style={s.homeTile} onPress={()=>go(item.target)}>
+      <View style={s.homeTileTop}><View style={s.homeTileIcon}><Text style={s.homeTileIconText}>{item.icon}</Text></View></View>
       <Text style={s.homeTileTitle}>{item.title}</Text><Text style={s.homeTileSubtitle}>{item.subtitle}</Text>
     </Pressable>)}
     {operationalError?<Text style={[s.status,{color:C.red,backgroundColor:C.errorBg,padding:10,borderRadius:10}]}>{operationalError}</Text>:null}
@@ -1429,6 +1431,37 @@ export default function App() {
       <View style={s.dashboardMetric}><Text style={s.metricLabel}>فحوصات الجودة</Text><Text style={s.metricValue}>{(data.qualityChecks||[]).length}</Text><Text style={s.metricFoot}>فحص مسجل</Text></View>
     </View>
     <Card><Text style={s.body}>تعرض هذه المؤشرات البيانات المسجلة داخل جوري فقط، وتتغير مع تحديث سجلات التشغيل.</Text></Card>
+  </>;
+
+  const libraryScreen = <>
+    <Section>مكتبة جوري العلمية والإدارية</Section>
+    <Text style={s.body}>مساحة موحدة لتنظيم الكتب والمراجع العلمية والمواصفات القياسية وأدلة التشغيل والوثائق الإدارية.</Text>
+    <View style={s.quickGrid}>
+      {[
+        ["📘","مراجع التصنيع الغذائي","الأغذية، العمليات، الهندسة والتقنيات."],
+        ["🧪","مراجع الصناعات الكيميائية","الصابون والمنظفات والكيمياء التطبيقية."],
+        ["📏","المواصفات القياسية","مواصفات المنتجات وطرق الفحص والتحليل."],
+        ["🦺","الجودة والسلامة","أنظمة الجودة وHSE وإجراءات العمل."],
+        ["🏭","التشغيل والصيانة","أدلة التشغيل والصيانة وتحسين العمليات."],
+        ["📂","الوثائق والنماذج","النماذج والسجلات والمستندات المؤسسية."]
+      ].map(([icon,title,description])=><View key={title} style={s.libraryCard}>
+        <Text style={s.libraryIcon}>{icon}</Text><Text style={s.cardTitle}>{title}</Text><Text style={s.hint}>{description}</Text>
+        <Text style={s.libraryEmpty}>لا توجد مراجع مضافة حالياً</Text>
+      </View>)}
+    </View>
+    <Card><Text style={s.hint}>هذه هي البنية الأولية للمكتبة. لم تُضف ملفات أو كتب بعد، ولن تُعرض مراجع غير موثقة على أنها مصادر معتمدة.</Text></Card>
+  </>;
+
+  const contactScreen = <>
+    <Section>تواصل مباشر</Section>
+    <Card>
+      <View style={s.contactIcon}><Text style={s.contactIconText}>✉️</Text></View>
+      <Text style={s.cardTitle}>البريد الإلكتروني الشخصي</Text>
+      <Text style={s.contactEmail}>mohmedballa777@gmail.com</Text>
+      <Text style={s.body}>للاستفسارات والملاحظات والمقترحات المتعلقة بمنظومة جوري.</Text>
+      <Btn title="إرسال بريد إلكتروني" onPress={()=>Linking.openURL("mailto:mohmedballa777@gmail.com?subject="+encodeURIComponent("التواصل عبر منظومة جوري"))}/>
+    </Card>
+    <Card><Text style={s.hint}>سيتم فتح تطبيق البريد الإلكتروني على جهازك لإرسال الرسالة.</Text></Card>
   </>;
 
   const developerScreen = <>
@@ -1802,10 +1835,9 @@ export default function App() {
     <Section>دليل إدارات معامل جوري</Section>
     <Text style={s.body}>اختر الإدارة لفتح مساحتها التشغيلية ومتابعة أعمالها.</Text>
     <View style={s.departmentGrid}>
-      {DEPARTMENTS.map(([title,icon],index)=><Pressable key={title} style={s.departmentCard} onPress={()=>go(title)}>
+      {DEPARTMENTS.map(([title,icon])=><Pressable key={title} style={s.departmentCard} onPress={()=>go(title)}>
         <View style={s.departmentIcon}><Text style={s.departmentIconText}>{icon}</Text></View>
         <Text style={s.departmentCardTitle}>{title}</Text><Text style={s.departmentCardMeta}>فتح الإدارة</Text>
-        <Text style={s.departmentCardNumber}>{String(index+1).padStart(2,"0")}</Text>
       </Pressable>)}
     </View>
   </>;
@@ -1900,6 +1932,8 @@ export default function App() {
   let body=home;
   if(canOpenScreen(screen)) {
   if(screen==="ملخص الأداء") body=performanceScreen;
+  else if(screen==="المكتبة") body=libraryScreen;
+  else if(screen==="الاتصال بنا") body=contactScreen;
   else if(screen==="المطور") body=developerScreen;
   else if(screen==="المبيعات") body=financeScreen("sales","تسجيل المبيعات","سجّل كل عملية بيع، ويمكنك إدخال كمية المنتج.");
   else if(screen==="المصروفات") body=financeScreen("expenses","تسجيل المصروفات","سجّل مصروفات التشغيل والمشتريات.");
@@ -1933,11 +1967,11 @@ export default function App() {
 }
 
 const makeStyles = () => StyleSheet.create({
- safe:{flex:1,backgroundColor:C.bg},page:{padding:17,paddingBottom:30},header:{flexDirection:"row",justifyContent:"space-between",alignItems:"center",marginBottom:18,paddingTop:5},headerIdentity:{alignItems:"flex-end"},brand:{fontSize:32,fontWeight:"900",color:C.brand,letterSpacing:0.3},tagline:{fontSize:11,color:C.muted,marginTop:2},headerMotto:{fontSize:10,color:C.brand,fontWeight:"700",marginTop:5},logo:{width:54,height:54,borderRadius:18,backgroundColor:C.logoBg,borderWidth:1,borderColor:C.logoBorder,alignItems:"center",justifyContent:"center"},logoText:{fontSize:27,color:C.brand,fontWeight:"900"},logoImage:{width:44,height:44},homeHeader:{justifyContent:"center",minHeight:104,marginBottom:22,position:"relative"},homeHeaderIdentity:{alignItems:"center",width:"100%"},homeTagline:{fontSize:14,color:C.ink,fontWeight:"800",marginTop:1},homeLogo:{position:"absolute",left:0,top:23,width:48,height:48,borderRadius:16,backgroundColor:C.logoBg,borderWidth:1,borderColor:C.logoBorder,alignItems:"center",justifyContent:"center"},homeGrid:{flexDirection:"row",flexWrap:"wrap",justifyContent:"space-between",marginTop:5},homeTile:{width:"48.5%",minHeight:142,backgroundColor:C.white,borderRadius:20,borderWidth:1,borderColor:C.line,padding:15,marginBottom:12,justifyContent:"space-between",elevation:2},homeTileTop:{flexDirection:"row",justifyContent:"space-between",alignItems:"center"},homeTileNumber:{fontSize:12,color:C.muted,fontWeight:"800"},homeTileIcon:{width:48,height:48,borderRadius:16,backgroundColor:C.pale,alignItems:"center",justifyContent:"center"},homeTileIconText:{fontSize:24},homeTileTitle:{fontSize:16,color:C.ink,fontWeight:"900",textAlign:"right",marginTop:13},homeTileSubtitle:{fontSize:10,color:C.muted,textAlign:"right",marginTop:4},developerIdentity:{alignItems:"center",paddingVertical:12},developerAvatar:{width:76,height:76,borderRadius:25,backgroundColor:C.pale,alignItems:"center",justifyContent:"center",marginBottom:12},developerAvatarText:{fontSize:34,color:C.brand,fontWeight:"900"},developerName:{fontSize:17,color:C.ink,fontWeight:"900"},developerRole:{fontSize:11,color:C.muted,textAlign:"center",marginTop:7},
+ safe:{flex:1,backgroundColor:C.bg},page:{padding:17,paddingBottom:30},header:{flexDirection:"row",justifyContent:"space-between",alignItems:"center",marginBottom:18,paddingTop:5},headerIdentity:{alignItems:"flex-end"},brand:{fontSize:32,fontWeight:"900",color:C.brand,letterSpacing:0.3},tagline:{fontSize:11,color:C.muted,marginTop:2},headerMotto:{fontSize:10,color:C.brand,fontWeight:"700",marginTop:5},logo:{width:54,height:54,borderRadius:18,backgroundColor:C.logoBg,borderWidth:1,borderColor:C.logoBorder,alignItems:"center",justifyContent:"center"},logoText:{fontSize:27,color:C.brand,fontWeight:"900"},logoImage:{width:44,height:44},homeHeader:{justifyContent:"center",minHeight:104,marginBottom:22,position:"relative"},homeHeaderIdentity:{alignItems:"center",width:"100%"},homeTagline:{fontSize:14,color:C.ink,fontWeight:"800",marginTop:1},homeLogo:{position:"absolute",left:0,top:23,width:48,height:48,borderRadius:16,backgroundColor:C.logoBg,borderWidth:1,borderColor:C.logoBorder,alignItems:"center",justifyContent:"center"},homeGrid:{flexDirection:"row",flexWrap:"wrap",justifyContent:"space-between",marginTop:5},homeTile:{width:"48.5%",minHeight:142,backgroundColor:C.white,borderRadius:20,borderWidth:1,borderColor:C.line,padding:15,marginBottom:12,justifyContent:"space-between",elevation:2},homeTileTop:{flexDirection:"row",justifyContent:"space-between",alignItems:"center"},homeTileNumber:{fontSize:12,color:C.muted,fontWeight:"800"},homeTileIcon:{width:62,height:62,borderRadius:19,backgroundColor:C.pale,alignItems:"center",justifyContent:"center"},homeTileIconText:{fontSize:35},homeTileTitle:{fontSize:16,color:C.ink,fontWeight:"900",textAlign:"right",marginTop:13},homeTileSubtitle:{fontSize:10,color:C.muted,textAlign:"right",marginTop:4},developerIdentity:{alignItems:"center",paddingVertical:12},developerAvatar:{width:76,height:76,borderRadius:25,backgroundColor:C.pale,alignItems:"center",justifyContent:"center",marginBottom:12},developerAvatarText:{fontSize:34,color:C.brand,fontWeight:"900"},developerName:{fontSize:17,color:C.ink,fontWeight:"900"},developerRole:{fontSize:11,color:C.muted,textAlign:"center",marginTop:7},
  topNav:{flexDirection:"row",justifyContent:"space-between",alignItems:"center",marginBottom:14,paddingVertical:8},back:{color:C.brand,fontWeight:"700"},screenTitle:{fontSize:15,color:C.ink,fontWeight:"800"},hero:{backgroundColor:C.hero,borderRadius:23,padding:20,marginBottom:17,overflow:"hidden",borderWidth:1,borderColor:C.heroBorder},heroTopLine:{flexDirection:"row",justifyContent:"space-between",alignItems:"center",marginBottom:20},heroEyebrow:{color:C.heroEyebrow,fontSize:11,fontWeight:"800"},syncPill:{flexDirection:"row",alignItems:"center",backgroundColor:C.syncPill,borderRadius:20,paddingHorizontal:10,paddingVertical:6},syncDot:{width:7,height:7,borderRadius:4,backgroundColor:C.syncDot,marginRight:6},syncText:{color:C.syncText,fontSize:10,fontWeight:"700"},heroTitle:{color:C.heroText,fontSize:24,fontWeight:"900",textAlign:"right"},heroSub:{color:C.heroSub,textAlign:"right",marginTop:8,fontSize:13},heroCaption:{color:C.heroCaption,fontSize:11,textAlign:"right",marginTop:18},sectionHeading:{flexDirection:"row",alignItems:"center",justifyContent:"space-between",marginTop:2},dateLabel:{fontSize:10,color:C.muted,marginTop:13},dashboardGrid:{flexDirection:"row",flexWrap:"wrap",justifyContent:"space-between",marginBottom:5},dashboardMetric:{width:"48.5%",backgroundColor:C.white,borderRadius:17,borderWidth:1,borderColor:C.line,padding:14,marginBottom:10,minHeight:100,justifyContent:"center"},metricFoot:{fontSize:10,color:C.muted,textAlign:"right",marginTop:6},activityCount:{fontSize:10,color:C.muted,marginTop:13},activityRow:{flexDirection:"row",alignItems:"center",paddingVertical:12,borderBottomWidth:1,borderBottomColor:C.line},activityLast:{borderBottomWidth:0},activityIconWrap:{width:38,height:38,borderRadius:13,backgroundColor:C.pale,alignItems:"center",justifyContent:"center",marginRight:10},activityIcon:{fontSize:18},activityDetails:{flex:1},activityTitle:{fontSize:12,color:C.ink,fontWeight:"800",textAlign:"right"},activityMeta:{fontSize:10,color:C.muted,textAlign:"right",marginTop:4},activityAmount:{fontSize:11,color:C.brand,fontWeight:"900",marginLeft:8},trustHeading:{flexDirection:"row",alignItems:"center",gap:10},trustIcon:{fontSize:26},trustStats:{flexDirection:"row",alignItems:"center",justifyContent:"space-between",marginVertical:14},trustStatus:{color:C.brand,backgroundColor:C.pale,borderRadius:20,overflow:"hidden",paddingHorizontal:10,paddingVertical:6,fontSize:10,fontWeight:"800"},disclaimer:{fontSize:9,color:C.muted,textAlign:"center",marginTop:2,marginBottom:8},
  section:{fontSize:16,color:C.ink,fontWeight:"900",textAlign:"right",marginTop:13,marginBottom:10},metrics:{flexDirection:"row",gap:9,marginBottom:9},card:{backgroundColor:C.white,borderWidth:1,borderColor:C.line,borderRadius:18,padding:16,marginBottom:11},metricLabel:{color:C.muted,fontSize:11,textAlign:"right"},metricValue:{fontSize:17,color:C.ink,fontWeight:"800",textAlign:"right",marginTop:8},bigValue:{fontSize:25,fontWeight:"900",textAlign:"right",marginTop:7},hint:{fontSize:10,color:C.muted,textAlign:"right",marginTop:6,lineHeight:16},cardTitle:{fontSize:14,fontWeight:"800",color:C.ink,textAlign:"right"},body:{fontSize:12,color:C.muted,textAlign:"right",lineHeight:20,marginTop:7},status:{color:C.brand,fontSize:11,fontWeight:"800",textAlign:"right",marginTop:9},
  quickGrid:{flexDirection:"row",flexWrap:"wrap",gap:9,marginBottom:6},
- departmentGrid:{flexDirection:"row",flexWrap:"wrap",justifyContent:"space-between",marginTop:8},departmentCard:{width:"48.5%",minHeight:132,backgroundColor:C.white,borderWidth:1,borderColor:C.line,borderRadius:18,padding:13,marginBottom:10,alignItems:"flex-end",justifyContent:"space-between",overflow:"hidden"},departmentIcon:{width:42,height:42,borderRadius:14,backgroundColor:C.pale,alignItems:"center",justifyContent:"center",alignSelf:"flex-end"},departmentIconText:{fontSize:22},departmentCardTitle:{fontSize:12,color:C.ink,fontWeight:"900",textAlign:"right",marginTop:9},departmentCardMeta:{fontSize:10,color:C.brand,fontWeight:"700",textAlign:"right",marginTop:4},departmentCardNumber:{position:"absolute",left:11,bottom:9,fontSize:20,color:C.line,fontWeight:"900"},
+ departmentGrid:{flexDirection:"row",flexWrap:"wrap",justifyContent:"space-between",marginTop:8},departmentCard:{width:"48.5%",minHeight:132,backgroundColor:C.white,borderWidth:1,borderColor:C.line,borderRadius:18,padding:13,marginBottom:10,alignItems:"flex-end",justifyContent:"space-between",overflow:"hidden"},departmentIcon:{width:42,height:42,borderRadius:14,backgroundColor:C.pale,alignItems:"center",justifyContent:"center",alignSelf:"flex-end"},departmentIconText:{fontSize:22},departmentCardTitle:{fontSize:12,color:C.ink,fontWeight:"900",textAlign:"right",marginTop:9},departmentCardMeta:{fontSize:10,color:C.brand,fontWeight:"700",textAlign:"right",marginTop:4},libraryCard:{width:"48%",backgroundColor:C.white,borderRadius:17,padding:13,borderWidth:1,borderColor:C.line,minHeight:150,justifyContent:"flex-start"},libraryIcon:{fontSize:28,marginBottom:9},libraryEmpty:{fontSize:10,color:C.muted,textAlign:"right",marginTop:12},contactIcon:{width:64,height:64,borderRadius:20,backgroundColor:C.pale,alignSelf:"center",alignItems:"center",justifyContent:"center",marginBottom:12},contactIconText:{fontSize:34},contactEmail:{fontSize:15,color:C.brand,fontWeight:"900",textAlign:"center",marginTop:12},departmentCardNumber:{position:"absolute",left:11,bottom:9,fontSize:20,color:C.line,fontWeight:"900"},
  themeOptions:{gap:9,marginTop:12},themeOption:{flexDirection:"row",alignItems:"center",gap:11,borderWidth:1,borderColor:C.line,borderRadius:14,padding:10,backgroundColor:C.bg},themeOptionSelected:{borderColor:C.brand,borderWidth:2},themeSwatch:{width:58,height:48,borderRadius:10,borderWidth:1,justifyContent:"center",padding:7,gap:5},themeSwatchBar:{height:7,borderRadius:5,width:"100%"},themeSwatchLine:{height:4,borderRadius:4,width:"65%",opacity:0.7},themeCheck:{fontSize:20,fontWeight:"900"},quick:{width:"48%",backgroundColor:C.white,borderRadius:17,padding:12,borderWidth:1,borderColor:C.line,minHeight:91,justifyContent:"space-between"},quickIconWrap:{width:38,height:38,borderRadius:13,backgroundColor:C.pale,alignItems:"center",justifyContent:"center"},quickIcon:{fontSize:20},quickTitle:{fontSize:11,color:C.ink,fontWeight:"800",textAlign:"right",marginTop:8},quickArrow:{position:"absolute",left:12,bottom:12,fontSize:20,color:C.arrow},
  department:{flexDirection:"row",alignItems:"center",backgroundColor:C.white,borderRadius:12,borderWidth:1,borderColor:C.line,padding:12,marginBottom:7},deptIcon:{fontSize:18,marginRight:8},deptName:{flex:1,textAlign:"right",color:C.ink,fontWeight:"700",fontSize:12},chevron:{fontSize:22,color:C.muted,marginLeft:8},
  field:{marginBottom:12},label:{fontSize:11,color:C.ink,fontWeight:"700",textAlign:"right",marginBottom:6},input:{backgroundColor:C.inputBg,borderWidth:1,borderColor:C.inputLine,borderRadius:12,paddingHorizontal:13,paddingVertical:12,textAlign:"right",fontSize:13,color:C.ink},btn:{backgroundColor:C.brand,padding:14,borderRadius:13,alignItems:"center",marginTop:5},btnText:{color:C.onBrand,fontWeight:"800",fontSize:13},btnSecondary:{backgroundColor:C.pale,borderWidth:1,borderColor:C.softBorder},btnSecondaryText:{color:C.brand},
