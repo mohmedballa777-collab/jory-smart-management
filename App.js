@@ -397,7 +397,7 @@ export default function App() {
 
       autoSyncLock.current=true;
       const {data:latest,error:readError}=await supabase.from("jory_business_data")
-        .select("revision,updated_at")
+        .select("data,revision,updated_at")
         .eq("organization_id",organizationId)
         .maybeSingle();
       if(readError) throw readError;
@@ -407,7 +407,7 @@ export default function App() {
         return;
       }
 
-      const snapshot=dataRef.current;
+      const snapshot={...(latest.data&&typeof latest.data==="object"&&!Array.isArray(latest.data)?latest.data:{}),...dataRef.current};
       const {data:saved,error:updateError}=await supabase.from("jory_business_data")
         .update({data:snapshot})
         .eq("organization_id",organizationId)
@@ -576,6 +576,7 @@ export default function App() {
         {text:"إلغاء",style:"cancel"},
         {text:"تأكيد الرفع",onPress:async()=>{
           const localSnapshot=dataRef.current;
+          const uploadSnapshot={...(cloudRemoteData||{}),...localSnapshot};
           setCloudBusy(true);
           setCloudStatus("جارٍ التحقق من النسخة السحابية قبل الرفع...");
           try {
@@ -593,7 +594,7 @@ export default function App() {
                 return;
               }
               const {data:saved,error}=await supabase.from("jory_business_data")
-                .update({data:localSnapshot})
+                .update({data:uploadSnapshot})
                 .eq("organization_id",organizationId)
                 .eq("revision",cloudRevision)
                 .eq("updated_at",cloudUpdatedAt)
@@ -607,7 +608,7 @@ export default function App() {
                 return;
               }
               setCloudRevision(Number(saved.revision));
-              setCloudRemoteData({...localSnapshot});
+              setCloudRemoteData({...uploadSnapshot});
               setCloudUpdatedAt(saved.updated_at||"");
               await AsyncStorage.setItem(syncMetaKey,JSON.stringify({revision:Number(saved.revision),updatedAt:saved.updated_at||""}));
               await AsyncStorage.removeItem(pendingSyncKey);
@@ -621,7 +622,7 @@ export default function App() {
                 return;
               }
               const {data:saved,error}=await supabase.from("jory_business_data")
-                .insert({organization_id:organizationId,data:localSnapshot})
+                .insert({organization_id:organizationId,data:uploadSnapshot})
                 .select("revision,updated_at")
                 .single();
               if(error) throw error;
