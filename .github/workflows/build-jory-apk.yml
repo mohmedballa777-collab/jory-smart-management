@@ -1,0 +1,66 @@
+name: Build Jory Android APK (free GitHub Actions)
+
+on:
+  push:
+    branches: [build/free-android-apk, 'ui/**']
+    paths:
+      - "App.js"
+      - "app.json"
+      - "package.json"
+      - ".github/workflows/build-jory-apk.yml"
+  pull_request:
+    branches: [main, build/free-android-apk]
+    paths:
+      - "App.js"
+      - "app.json"
+      - "package.json"
+      - ".github/workflows/build-jory-apk.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install JavaScript dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Generate native Android project
+        run: npx expo prebuild --platform android --no-install
+        env:
+          EXPO_NO_TELEMETRY: "1"
+
+      # Release builds embed the JavaScript bundle, so the app runs without Metro.
+      - name: Build standalone release APK
+        working-directory: android
+        run: ./gradlew assembleRelease --no-daemon
+
+      - name: Verify standalone APK
+        run: |
+          test -s android/app/build/outputs/apk/release/app-release.apk
+          unzip -l android/app/build/outputs/apk/release/app-release.apk | grep -E 'assets/index.android.bundle|assets/index.android.bundle.hbc'
+
+      - name: Upload standalone APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: jory-android-standalone-apk
+          path: android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 7
