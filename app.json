@@ -13,7 +13,7 @@
         "android.permission.READ_CONTACTS"
       ],
       "adaptiveIcon": {
-        "foregroundImage": "./assets/jory-logo.png",
+        "foregroundImage": "./assets/jory-logo.jpg",
         "backgroundColor": "#FFF8F0"
       }
     },
@@ -33,9 +33,9 @@
         }
       ]
     ],
-    "icon": "./assets/jory-logo.png",
+    "icon": "./assets/jory-logo.jpg",
     "splash": {
-      "image": "./assets/jory-logo.png",
+      "image": "./assets/jory-logo.jpg",
       "resizeMode": "contain",
       "backgroundColor": "#FFF8F0"
     }
