@@ -1624,7 +1624,7 @@ export default function App() {
         <View style={s.homeHeader}>
           <View style={s.homeTopBar}>
             <Pressable accessibilityLabel="الإشعارات" style={s.homeHeaderButton} onPress={()=>Alert.alert("الإشعارات","لا توجد إشعارات جديدة حالياً.")}>
-              <Text style={s.homeHeaderButtonText}>♧</Text>
+              <Text style={s.homeHeaderButtonText}>🔔</Text>
             </Pressable>
             <View style={s.homeLogo}><Text style={s.homeLogoText}>ج</Text></View>
             <Pressable accessibilityLabel="القائمة" style={s.homeHeaderButton} onPress={()=>go("الإعدادات")}>
