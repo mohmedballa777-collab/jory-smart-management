@@ -1825,3 +1825,5 @@ const makeStyles = () => StyleSheet.create({
  footer:{fontSize:10,color:C.muted,textAlign:"center",marginTop:20},bottom:{flexDirection:"row",justifyContent:"space-around",backgroundColor:C.white,borderTopWidth:1,borderTopColor:C.line,paddingVertical:11,paddingHorizontal:4,elevation:12},tab:{alignItems:"center",gap:4,minWidth:52},tabIcon:{fontSize:18,color:C.muted},tabText:{fontSize:9,color:C.muted,fontWeight:"600"},tabOn:{color:C.brand,fontWeight:"900"},loading:{textAlign:"center",color:C.muted,marginTop:12}
 });
 let s = makeStyles();
+
+// Build validation branch: no runtime behavior changes.
