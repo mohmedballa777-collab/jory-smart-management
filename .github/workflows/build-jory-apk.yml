@@ -1,6 +1,13 @@
 name: Build Jory Android APK (free GitHub Actions)
 
 on:
+  push:
+    branches: [build/free-android-apk]
+    paths:
+      - "App.js"
+      - "app.json"
+      - "package.json"
+      - ".github/workflows/build-jory-apk.yml"
   pull_request:
     branches: [main]
     paths:
