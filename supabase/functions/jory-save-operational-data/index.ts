@@ -43,12 +43,17 @@ function validateEmployeeSale(current: Record<string, unknown>, incoming: Record
   const due = Number(sale.dueAmount ?? (amount - paid));
   if (!Number.isFinite(amount) || amount <= 0 || !Number.isFinite(paid) || paid < 0 || paid > amount || !Number.isFinite(due) || Math.abs(due - (amount - paid)) > 0.000001) return "قيمة البيع أو التحصيل غير صحيحة.";
 
+  if (oldSales.some((item: unknown) => isObject(item) && item.id === sale.id)) return "رقم عملية البيع مستخدم مسبقاً.";
   const quantityText = String(sale.quantity ?? "").trim();
   const quantity = quantityText ? Number(quantityText) : 0;
-  if (quantityText && (!Number.isFinite(quantity) || quantity <= 0 || typeof sale.itemId !== "string" || !sale.itemId)) return "كمية البيع أو الصنف غير صحيح.";
+  if (!quantityText || !Number.isFinite(quantity) || quantity <= 0 || typeof sale.itemId !== "string" || !sale.itemId) return "يجب إدخال صنف مخزني وكمية صحيحة لكل عملية بيع للموظف.";
 
   const oldStock = array(current, "stock");
   const newStock = array(incoming, "stock");
+  const soldItem = oldStock.find((item: unknown) => isObject(item) && item.id === sale.itemId) as Record<string, unknown> | undefined;
+  if (!soldItem || String(soldItem.name ?? "").trim().toLowerCase() !== String(sale.name ?? "").trim().toLowerCase()) return "الصنف المباع غير موجود في المخزون أو اسمه لا يطابق سجل الصنف.";
+  if (!Number.isFinite(Number(soldItem.quantity)) || Number(soldItem.quantity) < quantity) return "رصيد المخزون غير كافٍ لهذه العملية.";
+
   if (newStock.length !== oldStock.length) return "الموظف لا يستطيع إضافة أصناف أو حذفها من المخزون.";
   let changedStock: { id: string; before: number; after: number } | null = null;
   for (let i = 0; i < oldStock.length; i++) {
@@ -68,6 +73,13 @@ function validateEmployeeSale(current: Record<string, unknown>, incoming: Record
   const newMovements = array(incoming, "movements");
   const oldProductions = array(current, "productions");
   const newProductions = array(incoming, "productions");
+  const existingLots = oldProductions.filter((item: unknown) => isObject(item) &&
+    (item.productId === sale.itemId || String(item.productName ?? "").trim().toLowerCase() === String(soldItem.name ?? "").trim().toLowerCase()));
+  if (existingLots.length && !sale.lotNumber) return "هذا الصنف مرتبط بتشغيلات إنتاج؛ يجب تحديد رقم التشغيلة.";
+  if (sale.lotNumber) {
+    const selected = existingLots.find((item: unknown) => isObject(item) && String(item.lotNumber ?? "").trim().toLowerCase() === String(sale.lotNumber).trim().toLowerCase()) as Record<string, unknown> | undefined;
+    if (!selected || selected.qualityStatus !== "مقبول" || Number(selected.remainingQuantity ?? selected.outputQuantity) < quantity) return "التشغيلة غير متاحة أو غير معتمدة أو رصيدها غير كافٍ.";
+  }
   if (quantity > 0) {
     if (sale.itemId === undefined || !changedStock || changedStock.id !== sale.itemId ||
       !Number.isFinite(changedStock.before) || Math.abs(changedStock.before - changedStock.after - quantity) > 0.000001) {
