@@ -169,6 +169,11 @@ export default function App() {
   const [labMaterialUnit,setLabMaterialUnit] = useState("");
   const [labMaterialQuantity,setLabMaterialQuantity] = useState("");
   const [labMaterialHazard,setLabMaterialHazard] = useState("");
+  const [labEquipmentName,setLabEquipmentName] = useState("");
+  const [labEquipmentCode,setLabEquipmentCode] = useState("");
+  const [labEquipmentRange,setLabEquipmentRange] = useState("");
+  const [labEquipmentCalibration,setLabEquipmentCalibration] = useState("");
+  const [labEquipmentStatus,setLabEquipmentStatus] = useState("متاح - يحتاج التحقق قبل الاستخدام");
 
   const storageKey = authSession?.user?.id ? KEY + ":" + authSession.user.id : KEY;
   const syncMetaKey = organizationId && authSession?.user?.id ? KEY + ":cloud-sync-meta:" + organizationId + ":" + authSession.user.id : "";
@@ -1097,6 +1102,16 @@ export default function App() {
     Alert.alert("تم تسجيل المادة","أُضيفت المادة إلى سجل المعمل. راجع المواصفات ومصدر السلامة قبل استخدامها.");
   };
 
+  const addLabEquipment = async () => {
+    if(!labEquipmentName.trim()) {
+      Alert.alert("بيانات الجهاز ناقصة","أدخل اسم الجهاز أو المعدة."); return;
+    }
+    const record={id:"labeq-"+Date.now(),discipline:labDiscipline||"عام",category:labCategory||"عام",name:labEquipmentName.trim(),code:labEquipmentCode.trim(),range:labEquipmentRange.trim(),calibration:labEquipmentCalibration.trim(),status:labEquipmentStatus,date:stamp()};
+    await persist({...data,labEquipment:[...(data.labEquipment||[]),record]});
+    setLabEquipmentName("");setLabEquipmentCode("");setLabEquipmentRange("");setLabEquipmentCalibration("");setLabEquipmentStatus("متاح - يحتاج التحقق قبل الاستخدام");
+    Alert.alert("تم تسجيل الجهاز","أُضيف الجهاز إلى سجل المعمل. لا تستخدمه في قياس حرج قبل التحقق من صلاحيته ومعايرته.");
+  };
+
   const addQualityCheck = async () => {
     if(!qcProduct.trim() || !qcLot.trim()) {
       Alert.alert("بيانات ناقصة","أدخل اسم الصنف أو المنتج ورقم الدفعة."); return;
@@ -1710,6 +1725,23 @@ export default function App() {
         {m.specification?<Text style={s.body}>المواصفة: {m.specification}</Text>:null}
         <Text style={s.body}>الوحدة: {m.unit}{m.quantity?" • الكمية: "+m.quantity:""}</Text>
         <Text style={s.body}>السلامة: {m.hazard}</Text>
+      </Card>)}
+      <Section>سجل الأجهزة والمعدات</Section>
+      <Text style={s.body}>وثّق الأجهزة وأرقامها ومدى القياس وحالة المعايرة. حالة الجهاز المسجلة إدارية فقط، ويجب التحقق الفعلي من المعايرة والصلاحية قبل أي قياس أو تجربة.</Text>
+      <Card>
+        <Field label="اسم الجهاز أو المعدة" value={labEquipmentName} onChange={setLabEquipmentName} placeholder="ميزان، pH meter، فرن تجفيف..."/>
+        <Field label="رقم الجهاز أو الموديل" value={labEquipmentCode} onChange={setLabEquipmentCode} placeholder="رقم الأصل أو الموديل (اختياري)"/>
+        <Field label="مدى القياس أو السعة" value={labEquipmentRange} onChange={setLabEquipmentRange} placeholder="مثال: 0–14 pH أو 0–200°C"/>
+        <Field label="آخر معايرة / تاريخ الاستحقاق" value={labEquipmentCalibration} onChange={setLabEquipmentCalibration} placeholder="التاريخ أو رقم شهادة المعايرة"/>
+        <Text style={s.label}>الحالة المسجلة</Text><View style={s.roleRow}>{["متاح - يحتاج التحقق قبل الاستخدام","معاير وساري حسب السجل","خارج الخدمة","تحت الصيانة"].map(v=><Pressable key={v} onPress={()=>setLabEquipmentStatus(v)} style={[s.roleChip,labEquipmentStatus===v&&s.roleSelected]}><Text style={labEquipmentStatus===v?s.roleSelectedText:s.roleText}>{v}</Text></Pressable>)}</View>
+        <Btn title="إضافة الجهاز إلى السجل" onPress={addLabEquipment}/>
+      </Card>
+      {(data.labEquipment||[]).filter(x=>x.discipline===labDiscipline).length===0?<Empty>لا توجد أجهزة مسجلة لهذا المعمل بعد.</Empty>:(data.labEquipment||[]).filter(x=>x.discipline===labDiscipline).slice().reverse().map(e=><Card key={e.id}>
+        <Text style={s.cardTitle}>{e.name}</Text>
+        <Text style={s.hint}>{e.discipline} • {e.category||"عام"}{e.code?" • "+e.code:""}</Text>
+        {e.range?<Text style={s.body}>المدى / السعة: {e.range}</Text>:null}
+        {e.calibration?<Text style={s.body}>المعايرة: {e.calibration}</Text>:null}
+        <Text style={s.status}>الحالة: {e.status}</Text>
       </Card>)}
       <Section>مصادر علمية مفتوحة</Section>
       {(labDiscipline==="غذائية" ? [
