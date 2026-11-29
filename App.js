@@ -164,6 +164,11 @@ export default function App() {
   const [labResults,setLabResults] = useState("");
   const [labEvidence,setLabEvidence] = useState("");
   const [labGuidance,setLabGuidance] = useState("");
+  const [labMaterialName,setLabMaterialName] = useState("");
+  const [labMaterialSpec,setLabMaterialSpec] = useState("");
+  const [labMaterialUnit,setLabMaterialUnit] = useState("");
+  const [labMaterialQuantity,setLabMaterialQuantity] = useState("");
+  const [labMaterialHazard,setLabMaterialHazard] = useState("");
 
   const storageKey = authSession?.user?.id ? KEY + ":" + authSession.user.id : KEY;
   const syncMetaKey = organizationId && authSession?.user?.id ? KEY + ":cloud-sync-meta:" + organizationId + ":" + authSession.user.id : "";
@@ -1079,6 +1084,19 @@ export default function App() {
     Alert.alert("تم حفظ التجربة","حُفظ سجل المعمل الافتراضي على الجهاز. إذا كانت المزامنة السحابية مهيأة فسيتم رفعه تلقائياً عند توفر الاتصال؛ وإلا يمكنك تأسيسها من إدارة السحابة.");
   };
 
+  const addLabMaterial = async () => {
+    if(!labMaterialName.trim() || !labMaterialUnit.trim()) {
+      Alert.alert("بيانات المادة ناقصة","أدخل اسم المادة ووحدة القياس."); return;
+    }
+    if(labDiscipline==="كيميائية" && !labMaterialHazard.trim()) {
+      Alert.alert("بيانات السلامة مطلوبة","أدخل ملخص مخاطر المادة أو اكتب: غير محدد - يلزم الرجوع إلى صحيفة بيانات السلامة SDS."); return;
+    }
+    const record={id:"labmat-"+Date.now(),discipline:labDiscipline||"عام",category:labCategory||"عام",name:labMaterialName.trim(),specification:labMaterialSpec.trim(),unit:labMaterialUnit.trim(),quantity:labMaterialQuantity.trim(),hazard:labMaterialHazard.trim()||"لم يتم تحديد المخاطر - يلزم التحقق من المصدر المعتمد",date:stamp()};
+    await persist({...data,labMaterials:[...(data.labMaterials||[]),record]});
+    setLabMaterialName("");setLabMaterialSpec("");setLabMaterialUnit("");setLabMaterialQuantity("");setLabMaterialHazard("");
+    Alert.alert("تم تسجيل المادة","أُضيفت المادة إلى سجل المعمل. راجع المواصفات ومصدر السلامة قبل استخدامها.");
+  };
+
   const addQualityCheck = async () => {
     if(!qcProduct.trim() || !qcLot.trim()) {
       Alert.alert("بيانات ناقصة","أدخل اسم الصنف أو المنتج ورقم الدفعة."); return;
@@ -1676,6 +1694,23 @@ export default function App() {
         {labGuidance?<Card><Text style={s.cardTitle}>خطة العمل الإرشادية المقترحة</Text><Text style={s.body}>{labGuidance}</Text></Card>:null}
         <Btn title="حفظ التجربة" onPress={addLabExperiment}/>
       </Card>
+      <Section>سجل المواد الخام والمعملية</Section>
+      <Text style={s.body}>سجّل المواد المستخدمة في هذا التخصص مع المواصفات ووحدات القياس ومعلومات السلامة. هذا السجل توثيقي ولا يغني عن بطاقة بيانات السلامة SDS أو مواصفات المورد المعتمدة.</Text>
+      <Card>
+        <Field label="اسم المادة" value={labMaterialName} onChange={setLabMaterialName} placeholder="اسم المادة الخام أو المعملية"/>
+        <Field label="المواصفة أو الدرجة" value={labMaterialSpec} onChange={setLabMaterialSpec} placeholder="التركيز، النقاوة، الدرجة الغذائية أو الفنية..."/>
+        <Field label="وحدة القياس" value={labMaterialUnit} onChange={setLabMaterialUnit} placeholder="كجم، لتر، جم، مل..."/>
+        <Field label="الكمية المتاحة (اختياري)" value={labMaterialQuantity} onChange={setLabMaterialQuantity} keyboardType="decimal-pad" placeholder="الكمية الحالية"/>
+        <View style={s.field}><Text style={s.label}>المخاطر واحتياطات السلامة</Text><TextInput value={labMaterialHazard} onChangeText={setLabMaterialHazard} multiline numberOfLines={3} placeholder="راجع SDS: المخاطر، معدات الوقاية، التخزين، الإسعاف والتخلص..." placeholderTextColor={C.muted} textAlignVertical="top" style={[s.input,{minHeight:82}]}/></View>
+        <Btn title="إضافة المادة إلى السجل" onPress={addLabMaterial}/>
+      </Card>
+      {(data.labMaterials||[]).filter(x=>x.discipline===labDiscipline).length===0?<Empty>لا توجد مواد مسجلة لهذا المعمل بعد.</Empty>:(data.labMaterials||[]).filter(x=>x.discipline===labDiscipline).slice().reverse().map(m=><Card key={m.id}>
+        <Text style={s.cardTitle}>{m.name}</Text>
+        <Text style={s.hint}>{m.discipline} • {m.category||"عام"} • {m.date?new Date(m.date).toLocaleDateString("ar"):""}</Text>
+        {m.specification?<Text style={s.body}>المواصفة: {m.specification}</Text>:null}
+        <Text style={s.body}>الوحدة: {m.unit}{m.quantity?" • الكمية: "+m.quantity:""}</Text>
+        <Text style={s.body}>السلامة: {m.hazard}</Text>
+      </Card>)}
       <Section>مصادر علمية مفتوحة</Section>
       {(labDiscipline==="غذائية" ? [
         ["FAOSTAT","بيانات الزراعة والغذاء والإنتاج والتجارة","https://www.fao.org/faostat/"],
