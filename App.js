@@ -1685,7 +1685,6 @@ export default function App() {
     </>}
   </>;
 
- من الرابط."))}/>:null}<Text style={s.status}>الحالة: {x.status}</Text></Card>)}
   </>;
 
   const qualityScreen = <><Section>تسجيل فحص جودة</Section><Text style={s.body}>سجّل فحص المواد الخام أو أثناء التصنيع أو المنتج النهائي، مع قرار القبول أو الرفض وتوثيق العيوب.</Text><Card>
