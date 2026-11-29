@@ -13,7 +13,7 @@ const isObject = (value: unknown): value is Record<string, unknown> =>
 const stable = (value: unknown): string => {
   if (Array.isArray(value)) return "[" + value.map(stable).join(",") + "]";
   if (isObject(value)) return "{" + Object.keys(value).sort().map(k => JSON.stringify(k) + ":" + stable(value[k])).join(",") + "}";
-  return JSON.stringify(value);
+  return JSON.stringify(value) ?? "undefined";
 };
 const same = (a: unknown, b: unknown) => stable(a) === stable(b);
 const DEFAULTS: Record<string, unknown> = {
