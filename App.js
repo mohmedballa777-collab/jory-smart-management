@@ -64,6 +64,14 @@ export default function App() {
   const [userName,setUserName] = useState("");
   const [userRole,setUserRole] = useState("موظف");
   const [permissionUserId,setPermissionUserId] = useState("");
+  const [availableMemberships,setAvailableMemberships] = useState([]);
+  const [inviteEmail,setInviteEmail] = useState("");
+  const [inviteRole,setInviteRole] = useState("employee");
+  const [inviteBusy,setInviteBusy] = useState(false);
+  const [inviteMessage,setInviteMessage] = useState("");
+  const [cloudMemberships,setCloudMemberships] = useState([]);
+  const [cloudMembershipsBusy,setCloudMembershipsBusy] = useState(false);
+  const [cloudMembershipsError,setCloudMembershipsError] = useState("");
   const [backupText,setBackupText] = useState("");
   const [purchaseItem,setPurchaseItem] = useState("");
   const [purchaseQty,setPurchaseQty] = useState("");
@@ -183,18 +191,40 @@ export default function App() {
   }, [storageKey]);
 
   const loadMembership = async userId => {
-    if(!supabase || !userId) { setOrganizationId(""); setOrganizationRole(""); return; }
+    if(!supabase || !userId) {
+      setOrganizationId(""); setOrganizationRole(""); setAvailableMemberships([]);
+      return;
+    }
     setMembershipLoading(true);
-    const { data: membership, error } = await supabase
-      .from("jory_memberships")
-      .select("organization_id,role")
-      .eq("user_id", userId)
-      .limit(1)
-      .maybeSingle();
-    if(error) setAuthMessage("تعذر قراءة عضوية الحساب: " + error.message);
-    setOrganizationId(membership?.organization_id || "");
-    setOrganizationRole(membership?.role || "");
-    setMembershipLoading(false);
+    try {
+      const {data:rows,error}=await supabase
+        .from("jory_memberships")
+        .select("organization_id,role,jory_organizations(name)")
+        .eq("user_id",userId)
+        .order("organization_id",{ascending:true});
+      if(error) throw error;
+      const memberships=rows||[];
+      setAvailableMemberships(memberships);
+      if(memberships.length===1) {
+        setOrganizationId(memberships[0].organization_id);
+        setOrganizationRole(memberships[0].role||"");
+        setOrganizationName(memberships[0].jory_organizations?.name||"معامل جوري للصناعات المتعددة");
+      } else {
+        setOrganizationId(""); setOrganizationRole("");
+        if(memberships.length>1) setAuthMessage("حسابك مرتبط بأكثر من مؤسسة. اختر المؤسسة التي تريد العمل عليها.");
+      }
+    } catch(error) {
+      setOrganizationId(""); setOrganizationRole(""); setAvailableMemberships([]);
+      setAuthMessage("تعذر قراءة عضويات الحساب: "+(error.message||"خطأ غير معروف"));
+    } finally { setMembershipLoading(false); }
+  };
+
+  const chooseOrganization = membership => {
+    if(!membership?.organization_id) return;
+    setOrganizationId(membership.organization_id);
+    setOrganizationRole(membership.role||"");
+    setOrganizationName(membership.jory_organizations?.name||"معامل جوري للصناعات المتعددة");
+    setAuthMessage("تم اختيار المؤسسة. صلاحيتك الحالية: "+(membership.role||"غير محددة"));
   };
 
   useEffect(() => {
@@ -394,6 +424,10 @@ export default function App() {
   },[organizationId,organizationRole,loading,loadedStorageKey,storageKey]);
 
   const persist = async next => {
+    if(organizationId && !["owner","admin"].includes(organizationRole)) {
+      Alert.alert("صلاحية مشاهدة فقط","حسابك عضو للقراءة في مؤسسة جوري. اطلب من مالك المؤسسة أو المدير الإداري منحك صلاحية مناسبة قبل تعديل البيانات.");
+      return;
+    }
     setData(next);
     dataRef.current=next;
     try {
@@ -1014,6 +1048,49 @@ export default function App() {
     setUserName("");
   };
 
+  const loadCloudMemberships = async () => {
+    if(!supabase || !organizationId || !["owner","admin"].includes(organizationRole)) {
+      setCloudMembershipsError("عرض العضويات متاح لمالك المؤسسة أو المدير الإداري فقط.");
+      return;
+    }
+    setCloudMembershipsBusy(true); setCloudMembershipsError("");
+    try {
+      const {data:rows,error}=await supabase.from("jory_memberships")
+        .select("user_id,role,permissions,created_at")
+        .eq("organization_id",organizationId).order("created_at",{ascending:true});
+      if(error) throw error;
+      setCloudMemberships(rows||[]);
+    } catch(error) {
+      setCloudMembershipsError("تعذر تحميل العضويات: "+(error.message||"خطأ غير معروف"));
+    } finally { setCloudMembershipsBusy(false); }
+  };
+
+  const sendCloudInvitation = async () => {
+    const email=inviteEmail.trim().toLowerCase();
+    if(!email || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+      setInviteMessage("أدخل بريداً إلكترونياً صحيحاً."); return;
+    }
+    if(!organizationId || !["owner","admin"].includes(organizationRole)) {
+      setInviteMessage("لا تملك صلاحية دعوة أعضاء لهذه المؤسسة."); return;
+    }
+    if(!["admin","supervisor","employee","viewer"].includes(inviteRole)) {
+      setInviteMessage("الدور المختار غير صالح."); return;
+    }
+    setInviteBusy(true); setInviteMessage("");
+    try {
+      const {data:result,error}=await supabase.functions.invoke("jory-invite-member",{
+        body:{organizationId,email,role:inviteRole}
+      });
+      if(error) throw error;
+      if(!result?.success) throw new Error(result?.error||"تعذر إرسال الدعوة.");
+      setInviteMessage("أُرسلت الدعوة إلى "+email+" وأُنشئت العضوية. يلزم قبول الدعوة قبل الدخول.");
+      setInviteEmail("");
+      await loadCloudMemberships();
+    } catch(error) {
+      setInviteMessage("لم تُرسل الدعوة: "+(error.message||"تعذر الاتصال بالخدمة"));
+    } finally { setInviteBusy(false); }
+  };
+
   const removeEntry = (type,id) => Alert.alert("حذف العملية","هل تريد حذف هذا السجل؟",[
     {text:"إلغاء",style:"cancel"},
     {text:"حذف",style:"destructive",onPress:()=>{
@@ -1260,7 +1337,44 @@ export default function App() {
     {(data.attendance||[]).filter(x=>x.date.slice(0,7)===payrollMonth).length===0?<Empty>لا توجد سجلات حضور لهذا الشهر.</Empty>:(data.attendance||[]).filter(x=>x.date.slice(0,7)===payrollMonth).map(x=><Card key={x.id}><View style={s.row}><Text style={s.cardTitle}>{x.staffName}</Text><Text style={s.amount}>{x.status}</Text></View><Text style={s.hint}>{x.date}{x.note?" • "+x.note:""}</Text></Card>)}
   </>;
 
-  const usersScreen = <><Section>إدارة المستخدمين والصلاحيات</Section><Text style={s.body}>هذه الشاشة تسجل أسماء المستخدمين وأدوارهم وصلاحياتهم محلياً على هذا الجهاز فقط. إضافة حساب دخول حقيقي وربط صلاحياته بعضوية المؤسسة السحابية لم تُفعّل بعد؛ لا تعتبر إضافة الاسم منحاً لحساب Supabase.</Text><Card><Field label="اسم المستخدم" value={userName} onChange={setUserName}/><Text style={s.label}>الدور الوظيفي</Text><View style={s.roleRow}>{["مدير","مشرف","موظف","مشاهدة"].map(r=><Pressable key={r} onPress={()=>setUserRole(r)} style={[s.roleChip,userRole===r&&s.roleSelected]}><Text style={userRole===r?s.roleSelectedText:s.roleText}>{r}</Text></Pressable>)}</View><Btn title="إضافة مستخدم" onPress={addUser}/></Card><Section>تخصيص صلاحيات المستخدم</Section>{data.users.map(u=><Card key={u.id}><Pressable onPress={()=>setPermissionUserId(permissionUserId===u.id?"":u.id)}><Text style={s.cardTitle}>{u.name}</Text><Text style={s.hint}>الدور: {u.role} • {u.id==="owner"?"حساب المالك المحمي":"اضغط لتعديل الشاشات المتاحة"}</Text></Pressable>{permissionUserId===u.id&&<>{u.id==="owner"?<Text style={s.status}>صلاحيات المالك كاملة ولا يمكن تعديلها من هذه الشاشة.</Text>:<View style={s.roleRow}>{PERMISSION_SCREENS.map(p=>{const allowed=(u.permissions||PERMISSION_SCREENS.filter(x=>x!=="المستخدمون"&&x!=="الإعدادات")).includes(p);return <Pressable key={p} onPress={()=>toggleUserPermission(u.id,p)} style={[s.roleChip,allowed&&s.roleSelected]}><Text style={allowed?s.roleSelectedText:s.roleText}>{allowed?"✓ ":""}{p}</Text></Pressable>})}</View>}</>}</Card>)}</>;
+  const usersScreen = <>
+    <Section>إدارة المستخدمين والصلاحيات</Section>
+    <Text style={s.body}>السجلات المحلية لا تنشئ حسابات دخول. إدارة العضويات السحابية الفعلية منفصلة أدناه.</Text>
+    <Card>
+      <Field label="اسم المستخدم المحلي" value={userName} onChange={setUserName}/>
+      <Text style={s.label}>الدور الوظيفي المحلي</Text>
+      <View style={s.roleRow}>{["مدير","مشرف","موظف","مشاهدة"].map(r=><Pressable key={r} onPress={()=>setUserRole(r)} style={[s.roleChip,userRole===r&&s.roleSelected]}><Text style={userRole===r?s.roleSelectedText:s.roleText}>{r}</Text></Pressable>)}</View>
+      <Btn title="إضافة سجل محلي" onPress={addUser}/>
+    </Card>
+    <Section>السجلات المحلية</Section>
+    {data.users.map(u=><Card key={u.id}>
+      <Pressable onPress={()=>setPermissionUserId(permissionUserId===u.id?"":u.id)}>
+        <Text style={s.cardTitle}>{u.name}</Text><Text style={s.hint}>الدور: {u.role} • {u.id==="owner"?"حساب المالك المحمي":"اضغط لتعديل الشاشات المحلية"}</Text>
+      </Pressable>
+      {permissionUserId===u.id&&<>{u.id==="owner"?<Text style={s.status}>صلاحيات المالك كاملة ولا يمكن تعديلها.</Text>:<View style={s.roleRow}>{PERMISSION_SCREENS.map(p=>{const allowed=(u.permissions||PERMISSION_SCREENS.filter(x=>x!=="المستخدمون"&&x!=="الإعدادات")).includes(p);return <Pressable key={p} onPress={()=>toggleUserPermission(u.id,p)} style={[s.roleChip,allowed&&s.roleSelected]}><Text style={allowed?s.roleSelectedText:s.roleText}>{allowed?"✓ ":""}{p}</Text></Pressable>})}</View>}</>}
+    </Card>)}
+    <Section>دعوة موظف إلى المؤسسة</Section>
+    <Card>
+      <Text style={s.body}>إرسال دعوة بريدية وربط حساب حقيقي بالمؤسسة. المالك وحده يستطيع دعوة مدير إداري. لا توجد صلاحية لمنح دور المالك من هذه الشاشة.</Text>
+      <Field label="البريد الإلكتروني" value={inviteEmail} onChange={setInviteEmail} keyboardType="email-address" autoCapitalize="none" autoCorrect={false}/>
+      <Text style={s.label}>الدور السحابي</Text>
+      <View style={s.roleRow}>{[{v:"employee",t:"موظف"},{v:"supervisor",t:"مشرف"},{v:"viewer",t:"مشاهدة"},{v:"admin",t:"مدير إداري"}].map(x=><Pressable key={x.v} onPress={()=>setInviteRole(x.v)} style={[s.roleChip,inviteRole===x.v&&s.roleSelected]}><Text style={inviteRole===x.v?s.roleSelectedText:s.roleText}>{x.t}</Text></Pressable>)}</View>
+      <Btn title={inviteBusy?"جارٍ إرسال الدعوة...":"إرسال دعوة سحابية"} onPress={sendCloudInvitation} disabled={inviteBusy}/>
+      {inviteMessage?<Text style={s.status}>{inviteMessage}</Text>:null}
+    </Card>
+    <Section>عضويات المؤسسة السحابية الفعلية</Section>
+    <Card>
+      <Text style={s.body}>قائمة الحسابات المرتبطة فعلياً بهذه المؤسسة. القراءة فقط ولا تغيّر أي دور.</Text>
+      <Btn title={cloudMembershipsBusy?"جارٍ التحميل...":"تحديث العضويات"} onPress={loadCloudMemberships} disabled={cloudMembershipsBusy}/>
+      {cloudMembershipsError?<Text style={[s.status,{color:C.red}]}>{cloudMembershipsError}</Text>:null}
+      {cloudMemberships.length===0&&!cloudMembershipsError?<Empty>اضغط تحديث العضويات لعرض الحسابات.</Empty>:null}
+      {cloudMemberships.map(m=><View key={m.user_id} style={{paddingVertical:10,borderBottomWidth:1,borderBottomColor:C.line}}>
+        <Text style={s.cardTitle}>حساب: {m.user_id.slice(0,8)}…{m.user_id.slice(-4)}</Text>
+        <Text style={s.hint}>الدور: {m.role} • عدد الصلاحيات الإضافية: {Array.isArray(m.permissions)?m.permissions.length:0}</Text>
+        <Text style={s.hint}>تاريخ العضوية: {m.created_at?new Date(m.created_at).toLocaleDateString("ar"):"غير متاح"}</Text>
+      </View>)}
+    </Card>
+  </>;
 
   const labScreen = <>
     <Section>المعمل الافتراضي — تطوير وتجارب</Section>
@@ -1343,6 +1457,14 @@ export default function App() {
         <Field label="كلمة المرور (6 أحرف على الأقل)" value={authPassword} onChange={setAuthPassword} secureTextEntry autoCapitalize="none"/>
         <Btn title={authBusy ? "جارٍ التنفيذ..." : authMode==="signin" ? "تسجيل الدخول" : "إنشاء حساب"} onPress={submitAuth}/>
         <Btn title={authMode==="signin" ? "ليس لديك حساب؟ أنشئ حساباً" : "لديك حساب؟ سجّل الدخول"} onPress={()=>{setAuthMode(authMode==="signin"?"signup":"signin");setAuthMessage("");}} secondary/>
+      </> : availableMemberships.length>1 && !organizationId ? <>
+        <Text style={s.body}>اختر المؤسسة التي تريد العمل عليها. لن يغيّر الاختيار دورك أو صلاحياتك.</Text>
+        {availableMemberships.map(m=><Card key={m.organization_id}>
+          <Text style={s.cardTitle}>{m.jory_organizations?.name||"مؤسسة جوري"}</Text>
+          <Text style={s.hint}>الدور: {m.role}</Text>
+          <Btn title="اختيار المؤسسة" onPress={()=>chooseOrganization(m)}/>
+        </Card>)}
+        <Btn title="تسجيل الخروج" onPress={signOut} secondary/>
       </> : <>
         <Field label="اسم المؤسسة" value={organizationName} onChange={setOrganizationName}/>
         <Btn title={authBusy ? "جارٍ الإنشاء..." : "إنشاء المؤسسة وتعييني مالكاً"} onPress={createOrganization}/>
