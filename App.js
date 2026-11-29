@@ -1064,6 +1064,8 @@ export default function App() {
     return {
       sales:sales.reduce((a,x)=>a+Number(x.amount||0),0),
       expenses:expenses.reduce((a,x)=>a+Number(x.amount||0),0),
+      cogs:sales.reduce((a,x)=>a+Number(x.cogs||0),0),
+      net:sales.reduce((a,x)=>a+Number(x.amount||0)-Number(x.cogs||0),0)-expenses.reduce((a,x)=>a+Number(x.amount||0),0),
       salesCount:sales.length, expenseCount:expenses.length
     };
   },[data]);
@@ -1249,7 +1251,6 @@ export default function App() {
     </View>
   </View>;
 
-  const inventoryUnits = (data.stock||[]).reduce((sum,item)=>sum+Number(item.quantity||0),0);
   const recentActivity = [
     ...(data.sales||[]).map(x=>({...x,activityType:"بيع",activityIcon:"🛒",activityAmount:x.amount})),
     ...(data.expenses||[]).map(x=>({...x,activityType:"مصروف",activityIcon:"💸",activityAmount:x.amount})),
@@ -1275,8 +1276,8 @@ export default function App() {
       <View style={s.dashboardMetric}><Text style={s.metricLabel}>مبيعات اليوم</Text><Text style={s.metricValue}>{money(dailyReport.sales)}</Text><Text style={s.metricFoot}>{dailyReport.salesCount} عملية بيع</Text></View>
       <View style={s.dashboardMetric}><Text style={s.metricLabel}>مصروفات اليوم</Text><Text style={s.metricValue}>{money(dailyReport.expenses)}</Text><Text style={s.metricFoot}>{dailyReport.expenseCount} عملية</Text></View>
       {canManageOrganization||organizationRole==="viewer" ? <>
-        <View style={s.dashboardMetric}><Text style={s.metricLabel}>صافي التشغيل التقديري</Text><Text style={[s.metricValue,{color:totals.net>=0?C.brand:C.red}]}>{money(totals.net)}</Text><Text style={s.metricFoot}>وفق السجلات المدخلة</Text></View>
-        <View style={s.dashboardMetric}><Text style={s.metricLabel}>المخزون الحالي</Text><Text style={s.metricValue}>{inventoryUnits.toLocaleString("en-US")}</Text><Text style={s.metricFoot}>إجمالي الوحدات المسجلة</Text></View>
+        <View style={s.dashboardMetric}><Text style={s.metricLabel}>صافي اليوم التقديري</Text><Text style={[s.metricValue,{color:dailyReport.net>=0?C.brand:C.red}]}>{money(dailyReport.net)}</Text><Text style={s.metricFoot}>بعد التكلفة والمصروفات المسجلة</Text></View>
+        <View style={s.dashboardMetric}><Text style={s.metricLabel}>أصناف المخزون</Text><Text style={s.metricValue}>{data.stock.length}</Text><Text style={s.metricFoot}>صنف مسجل</Text></View>
       </> : <View style={s.dashboardMetric}><Text style={s.metricLabel}>أصناف المخزون</Text><Text style={s.metricValue}>{data.stock.length}</Text><Text style={s.metricFoot}>صنف مسجل</Text></View>}
     </View>
 
@@ -1296,7 +1297,7 @@ export default function App() {
 
     <Card>
       <View style={s.trustHeading}><Text style={s.trustIcon}>🧼</Text><View style={{flex:1}}><Text style={s.cardTitle}>مشروع TRUST للصابون</Text><Text style={s.hint}>متابعة المبيعات والتشغيل اليومي</Text></View></View>
-      <View style={s.trustStats}><View><Text style={s.metricLabel}>مبيعات اليوم</Text><Text style={s.metricValue}>{money((data.sales||[]).filter(x=>(x.project||"TRUST - الصابون")==="TRUST - الصابون"&&String(x.date||"").slice(0,10)===new Date().toISOString().slice(0,10)).reduce((sum,x)=>sum+Number(x.amount||0),0))}</Text></View><Text style={s.trustStatus}>قيد التشغيل</Text></View>
+      <View style={s.trustStats}><View><Text style={s.metricLabel}>مبيعات اليوم</Text><Text style={s.metricValue}>{money(trustDaySummary.revenue)}</Text></View><Text style={s.trustStatus}>قيد التشغيل</Text></View>
       <Btn title="فتح لوحة متابعة TRUST" secondary onPress={()=>go("متابعة TRUST")}/>
     </Card>
     <Text style={s.disclaimer}>الأرقام المعروضة محسوبة من السجلات المسجلة داخل جوري.</Text>
