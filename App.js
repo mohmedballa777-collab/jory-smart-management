@@ -706,6 +706,7 @@ export default function App() {
 
   const addFinancial = async type => {
     const v=Number(amount);
+    if(type==="sales" && organizationRole==="employee" && !quantity.trim()) { Alert.alert("كمية البيع مطلوبة","الموظف يسجل بيع صنف مخزني بكمية محددة حتى يُخصم الرصيد تلقائياً."); return; }
     if(!name.trim() || !amount.trim() || !Number.isFinite(v) || v<=0) {
       Alert.alert("بيانات ناقصة","أدخل الوصف والمبلغ الصحيح الأكبر من صفر."); return;
     }
@@ -1370,7 +1371,7 @@ export default function App() {
     <Field label="المبلغ بالجنيه السوداني" value={amount} onChange={setAmount} keyboardType="decimal-pad"/>
     {type==="expenses"?<><Field label="تصنيف المصروف" value={expenseCategory} onChange={setExpenseCategory} placeholder="تشغيل، نقل، أجور، تسويق..."/><Field label="مركز التكلفة / الإدارة" value={expenseCenter} onChange={setExpenseCenter} placeholder="الإنتاج، المبيعات، الإدارة..."/><Field label="المشروع" value={expenseProject} onChange={setExpenseProject} placeholder="TRUST - الصابون أو عام"/></>:null}
     {type==="sales"?<><Field label="المشروع" value={saleProject} onChange={setSaleProject} placeholder="TRUST - الصابون"/><Field label="العميل المسجل (اختياري)" value={saleCustomerName} onChange={setSaleCustomerName} placeholder="اكتب اسم العميل المسجل"/><Field label="المبلغ المحصل الآن (اتركه فارغاً للسداد الكامل)" value={salePaid} onChange={setSalePaid} keyboardType="decimal-pad"/></>:null}
-    <Field label="الكمية (اختياري)" value={quantity} onChange={setQuantity} keyboardType="decimal-pad"/>
+    <Field label={organizationRole==="employee"?"كمية البيع (مطلوبة)":"الكمية (اختياري)"} value={quantity} onChange={setQuantity} keyboardType="decimal-pad"/>
     {type==="sales" && quantity.trim() && (data.productions||[]).some(x=>x.productName.trim().toLowerCase()===name.trim().toLowerCase())?<Field label="رقم تشغيلة المنتج" value={saleLot} onChange={setSaleLot} placeholder="أدخل رقم التشغيلة"/>:null}
     <Field label="ملاحظات (اختياري)" value={note} onChange={setNote}/>
     <Btn title="حفظ العملية" onPress={()=>addFinancial(type)}/>
