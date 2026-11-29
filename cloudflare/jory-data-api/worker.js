@@ -54,7 +54,7 @@ export default { async fetch(request,env) {
       const saved=await env.DB.prepare("UPDATE jory_business_data SET data=?,revision=?,updated_by=?,updated_at=? WHERE organization_id=? AND revision=?").bind(JSON.stringify(body.data),next,user.id,updatedAt,org,currentRevision).run();
       if((saved.meta?.changes||0)!==1) return json({error:"REVISION_CONFLICT"},409);
     } else {
-      await env.DB.prepare("INSERT INTO jory_business_data (organization_id,data,revision,updated_by,updated_at) VALUES (?,?,?,?,?)").bind(org,JSON.stringify(body.data),next,user.id,updatedAt,org).run();
+      await env.DB.prepare("INSERT INTO jory_business_data (organization_id,data,revision,updated_by,updated_at) VALUES (?,?,?,?,?)").bind(org,JSON.stringify(body.data),next,user.id,updatedAt).run();
     }
     return json({success:true,revision:next,updated_at:updatedAt});
   }
