@@ -155,6 +155,9 @@ export default function App() {
   const [labDiscipline,setLabDiscipline] = useState("");
   const [labCategory,setLabCategory] = useState("عام");
   const [labTitle,setLabTitle] = useState("");
+  const [labObjective,setLabObjective] = useState("");
+  const [labHypothesis,setLabHypothesis] = useState("");
+  const [labEquipment,setLabEquipment] = useState("");
   const [labType,setLabType] = useState("تطوير تركيبة");
   const [labProduct,setLabProduct] = useState("");
   const [labInputs,setLabInputs] = useState("");
@@ -1070,9 +1073,9 @@ export default function App() {
     if(!labTitle.trim() || !labInputs.trim()) {
       Alert.alert("بيانات التجربة ناقصة","أدخل اسم التجربة والمدخلات أو خطوات العمل."); return;
     }
-    const record={id:"lab-"+Date.now(),discipline:labDiscipline||"عام",category:labCategory||"غير مصنف",title:labTitle.trim(),type:labType,product:labProduct.trim(),inputs:labInputs.trim(),results:labResults.trim(),evidence:labEvidence.trim(),guidance:labGuidance,status:"مسودة",date:stamp()};
+    const record={id:"lab-"+Date.now(),discipline:labDiscipline||"عام",category:labCategory||"غير مصنف",title:labTitle.trim(),objective:labObjective.trim(),hypothesis:labHypothesis.trim(),equipment:labEquipment.trim(),type:labType,product:labProduct.trim(),inputs:labInputs.trim(),results:labResults.trim(),evidence:labEvidence.trim(),guidance:labGuidance,status:"مسودة",date:stamp()};
     await persist({...data,labExperiments:[...(data.labExperiments||[]),record]});
-    setLabTitle("");setLabProduct("");setLabInputs("");setLabResults("");setLabEvidence("");setLabGuidance("");setLabCategory("عام");
+    setLabTitle("");setLabObjective("");setLabHypothesis("");setLabEquipment("");setLabProduct("");setLabInputs("");setLabResults("");setLabEvidence("");setLabGuidance("");setLabCategory("عام");
     Alert.alert("تم حفظ التجربة","حُفظ سجل المعمل الافتراضي على الجهاز. إذا كانت المزامنة السحابية مهيأة فسيتم رفعه تلقائياً عند توفر الاتصال؛ وإلا يمكنك تأسيسها من إدارة السحابة.");
   };
 
@@ -1660,9 +1663,12 @@ export default function App() {
       <Text style={s.body}>{labDiscipline==="غذائية"?"يشمل الألبان والعصائر والمخبوزات والسكر والزيوت واللحوم والمعلبات والأغذية المجففة وغيرها.":"يشمل الصابون والمنظفات والمطهرات والدهانات والمواد اللاصقة ومعالجة المياه وغيرها من الصناعات الكيميائية."}</Text>
       <Card>
         <Field label="اسم التجربة أو المشروع" value={labTitle} onChange={setLabTitle}/>
+        <Field label="هدف التجربة" value={labObjective} onChange={setLabObjective} placeholder="ما السؤال أو المشكلة التي نريد حلها؟"/>
+        <Field label="الفرضية أو النتيجة المتوقعة" value={labHypothesis} onChange={setLabHypothesis} placeholder="ما الذي نتوقع اختباره؟"/>
         <Text style={s.label}>التخصص الفرعي</Text><View style={[s.roleRow,{flexWrap:"wrap",justifyContent:"flex-start",gap:6}]}>{(labDiscipline==="غذائية"?["عام","الألبان","العصائر والمشروبات","المخبوزات","السكر","الزيوت والدهون","اللحوم","المعلبات","الأغذية المجففة","الإضافات الغذائية","مياه وأغذية"]:["عام","الصابون والمنظفات","المطهرات","الدهانات والطلاءات","المواد اللاصقة","معالجة المياه","البوليمرات والبلاستيك","الكيمياء العضوية","الكيمياء غير العضوية","مستحضرات التجميل","المواد المعملية"]).map(v=><Pressable key={v} onPress={()=>setLabCategory(v)} style={[s.roleChip,labCategory===v&&s.roleSelected]}><Text style={labCategory===v?s.roleSelectedText:s.roleText}>{v}</Text></Pressable>)}</View>
         <Text style={s.label}>نوع العمل</Text><View style={s.roleRow}>{["تطوير تركيبة","محاكاة عملية","تحليل جودة","حساب تكلفة","دراسة صلاحية","مراجعة علمية"].map(v=><Pressable key={v} onPress={()=>setLabType(v)} style={[s.roleChip,labType===v&&s.roleSelected]}><Text style={labType===v?s.roleSelectedText:s.roleText}>{v}</Text></Pressable>)}</View>
         <Field label="المنتج أو العملية" value={labProduct} onChange={setLabProduct}/>
+        <Field label="الأجهزة والمعدات المستخدمة" value={labEquipment} onChange={setLabEquipment} placeholder="الأجهزة، السعة، وأرقام التعريف إن وجدت"/>
         <View style={s.field}><Text style={s.label}>المكونات والمدخلات والافتراضات</Text><TextInput value={labInputs} onChangeText={setLabInputs} multiline numberOfLines={4} placeholder="المادة | الكمية | الوحدة، أو ظروف التشغيل" placeholderTextColor={C.muted} textAlignVertical="top" style={[s.input,{minHeight:95}]}/></View>
         <View style={s.field}><Text style={s.label}>النتائج والملاحظات</Text><TextInput value={labResults} onChangeText={setLabResults} multiline numberOfLines={4} placeholder="النتائج، الحسابات، الملاحظات والقيود" placeholderTextColor={C.muted} textAlignVertical="top" style={[s.input,{minHeight:95}]}/></View>
         <Field label="رابط مرجع علمي أو مصدر" value={labEvidence} onChange={setLabEvidence} autoCapitalize="none"/>
