@@ -153,7 +153,7 @@ export default function App() {
   const [qcDefects,setQcDefects] = useState("");
   const [qcNote,setQcNote] = useState("");
   const [labDiscipline,setLabDiscipline] = useState("");
-  const [labCategory,setLabCategory] = useState("");
+  const [labCategory,setLabCategory] = useState("عام");
   const [labTitle,setLabTitle] = useState("");
   const [labType,setLabType] = useState("تطوير تركيبة");
   const [labProduct,setLabProduct] = useState("");
@@ -1072,7 +1072,7 @@ export default function App() {
     }
     const record={id:"lab-"+Date.now(),discipline:labDiscipline||"عام",category:labCategory||"غير مصنف",title:labTitle.trim(),type:labType,product:labProduct.trim(),inputs:labInputs.trim(),results:labResults.trim(),evidence:labEvidence.trim(),guidance:labGuidance,status:"مسودة",date:stamp()};
     await persist({...data,labExperiments:[...(data.labExperiments||[]),record]});
-    setLabTitle("");setLabProduct("");setLabInputs("");setLabResults("");setLabEvidence("");setLabGuidance("");
+    setLabTitle("");setLabProduct("");setLabInputs("");setLabResults("");setLabEvidence("");setLabGuidance("");setLabCategory("عام");
     Alert.alert("تم حفظ التجربة","حُفظ سجل المعمل الافتراضي على الجهاز. إذا كانت المزامنة السحابية مهيأة فسيتم رفعه تلقائياً عند توفر الاتصال؛ وإلا يمكنك تأسيسها من إدارة السحابة.");
   };
 
@@ -1650,12 +1650,12 @@ export default function App() {
     <Section>المعمل الافتراضي — بوابة البحث والتطوير</Section>
     <Text style={s.body}>اختر تخصص المعمل لفتح مساحة مستقلة للتجارب والمواد والمراجع والسجلات.</Text>
     {!labDiscipline ? <View style={s.departmentGrid}>
-      {[["غذائية","🍎","معمل الصناعات الغذائية","تطوير الأغذية والمشروبات وعمليات التصنيع والتحاليل والجودة والصلاحية."],["كيميائية","⚗️","معمل الصناعات الكيميائية","تطوير التركيبات والصابون والمنظفات والمواد الكيميائية واختبارات الخواص والثبات."]].map(([id,icon,title,desc])=><Pressable key={id} style={s.departmentCard} onPress={()=>setLabDiscipline(id)}>
+      {[["غذائية","🍎","معمل الصناعات الغذائية","تطوير الأغذية والمشروبات وعمليات التصنيع والتحاليل والجودة والصلاحية."],["كيميائية","⚗️","معمل الصناعات الكيميائية","تطوير التركيبات والصابون والمنظفات والمواد الكيميائية واختبارات الخواص والثبات."]].map(([id,icon,title,desc])=><Pressable key={id} style={s.departmentCard} onPress={()=>{setLabCategory("عام");setLabDiscipline(id);}}>
         <View style={s.departmentIcon}><Text style={s.departmentIconText}>{icon}</Text></View>
         <Text style={s.departmentCardTitle}>{title}</Text><Text style={s.body}>{desc}</Text><Text style={s.departmentCardMeta}>دخول المعمل ←</Text>
       </Pressable>)}
     </View> : <>
-      <Btn title="‹ العودة إلى نافذتي المعمل" secondary onPress={()=>setLabDiscipline("")}/>
+      <Btn title="‹ العودة إلى نافذتي المعمل" secondary onPress={()=>{setLabDiscipline("");setLabCategory("عام");}}/>
       <Section>{labDiscipline==="غذائية"?"معمل الصناعات الغذائية":"معمل الصناعات الكيميائية"}</Section>
       <Text style={s.body}>{labDiscipline==="غذائية"?"يشمل الألبان والعصائر والمخبوزات والسكر والزيوت واللحوم والمعلبات والأغذية المجففة وغيرها.":"يشمل الصابون والمنظفات والمطهرات والدهانات والمواد اللاصقة ومعالجة المياه وغيرها من الصناعات الكيميائية."}</Text>
       <Card>
