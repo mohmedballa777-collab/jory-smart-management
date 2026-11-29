@@ -10,8 +10,8 @@ import { supabase, isSupabaseConfigured } from "./src/lib/supabase";
 
 const OFFLINE_MODE = false; // Cloud authentication is enabled; local-first storage remains available.
 const KEY = "jouri-business-data-v1";
-const BASE_C = { ink:"#123B32", muted:"#687A73", brand:"#176B55", pale:"#E7F2EC", line:"#E2EAE5", bg:"#F3F7F4", white:"#FFFFFF", red:"#B54747", gold:"#D99B25" };
-const THEMES = { green: {}, blue: { ink:"#1B2D48", muted:"#697A94", brand:"#2459A6", pale:"#E8F0FF", line:"#DDE5F2", bg:"#F4F7FC", white:"#FFFFFF", red:"#B54747", gold:"#C58B22" }, dark: { ink:"#EAF3EF", muted:"#A9BBB3", brand:"#45B58E", pale:"#1D3B32", line:"#2B413A", bg:"#0E1716", white:"#182522", red:"#FF8585", gold:"#E6B95C" } };
+const BASE_C = { ink:"#123B32", muted:"#687A73", brand:"#176B55", pale:"#E7F2EC", line:"#E2EAE5", bg:"#F3F7F4", white:"#FFFFFF", red:"#B54747", gold:"#D99B25", inputBg:"#F7FAF8", inputLine:"#DCE7E0", hero:"#123B32", heroBorder:"#285A4B", heroText:"#FFFFFF", heroSub:"#D5DFEA", heroCaption:"#C0D8CC", heroEyebrow:"#B9D6C7", syncPill:"#285447", syncText:"#E2F2E8", syncDot:"#8FD2A8", logoBg:"#DDEDE4", logoBorder:"#C9DFD2", onBrand:"#FFFFFF", softBorder:"#D4E6DA", arrow:"#A2B4AA", errorBg:"#FCE8E8" };
+const THEMES = { green: {}, blue: { ink:"#1B2D48", muted:"#697A94", brand:"#2459A6", pale:"#E8F0FF", line:"#DDE5F2", bg:"#F4F7FC", white:"#FFFFFF", red:"#B54747", gold:"#C58B22", inputBg:"#F7F9FD", inputLine:"#D8E2F0", hero:"#1B2D48", heroBorder:"#344B70", heroText:"#FFFFFF", heroSub:"#DCE6F5", heroCaption:"#C9D7EB", heroEyebrow:"#D0DDF0", syncPill:"#30476B", syncText:"#F1F5FC", syncDot:"#9FC0F2", logoBg:"#E8F0FF", logoBorder:"#C8D8F2", onBrand:"#FFFFFF", softBorder:"#CBD9ED", arrow:"#9AAAC2", errorBg:"#FCE8E8" }, dark: { ink:"#EAF3EF", muted:"#A9BBB3", brand:"#45B58E", pale:"#1D3B32", line:"#2B413A", bg:"#0E1716", white:"#182522", red:"#FF8585", gold:"#E6B95C", inputBg:"#101C19", inputLine:"#314740", hero:"#132A24", heroBorder:"#315B4B", heroText:"#F1F7F4", heroSub:"#D1E2D9", heroCaption:"#B9D5C8", heroEyebrow:"#C6E1D4", syncPill:"#24483B", syncText:"#F0FAF4", syncDot:"#8FD2A8", logoBg:"#203A31", logoBorder:"#35594B", onBrand:"#071B14", softBorder:"#315B4B", arrow:"#9BB4A8", errorBg:"#3A2525" } };
 let C = { ...BASE_C };
 // Replace null with require("./assets/jory-logo.png") when the approved logo file is added.
 const BRAND_LOGO = null;
@@ -36,7 +36,7 @@ const money = n => (Number(n)||0).toLocaleString("en-US") + " ج.س";
 const stamp = () => new Date().toISOString();
 
 function Field({label,value,onChange,placeholder,keyboardType="default",secureTextEntry=false,autoCapitalize="sentences",autoCorrect=true}) {
-  return <View style={s.field}><Text style={s.label}>{label}</Text><TextInput value={value} onChangeText={onChange} placeholder={placeholder||label} placeholderTextColor="#98A2B3" keyboardType={keyboardType} secureTextEntry={secureTextEntry} autoCapitalize={autoCapitalize} autoCorrect={autoCorrect} style={s.input}/></View>;
+  return <View style={s.field}><Text style={s.label}>{label}</Text><TextInput value={value} onChangeText={onChange} placeholder={placeholder||label} placeholderTextColor={C.muted} keyboardType={keyboardType} secureTextEntry={secureTextEntry} autoCapitalize={autoCapitalize} autoCorrect={autoCorrect} style={s.input}/></View>;
 }
 const ReadOnlyContext = React.createContext(false);
 function Btn({title,onPress,secondary=false,disabled=false}) {
@@ -152,12 +152,36 @@ export default function App() {
   const [qcDecision,setQcDecision] = useState("مقبول");
   const [qcDefects,setQcDefects] = useState("");
   const [qcNote,setQcNote] = useState("");
+  const [labDiscipline,setLabDiscipline] = useState("");
+  const [labCategory,setLabCategory] = useState("عام");
   const [labTitle,setLabTitle] = useState("");
+  const [labObjective,setLabObjective] = useState("");
+  const [labHypothesis,setLabHypothesis] = useState("");
+  const [labEquipment,setLabEquipment] = useState("");
   const [labType,setLabType] = useState("تطوير تركيبة");
   const [labProduct,setLabProduct] = useState("");
   const [labInputs,setLabInputs] = useState("");
   const [labResults,setLabResults] = useState("");
   const [labEvidence,setLabEvidence] = useState("");
+  const [labProcedure,setLabProcedure] = useState("");
+  const [labMeasurements,setLabMeasurements] = useState("");
+  const [labSafety,setLabSafety] = useState("");
+  const [labWaste,setLabWaste] = useState("");
+  const [labGuidance,setLabGuidance] = useState("");
+  const [labMaterialName,setLabMaterialName] = useState("");
+  const [labMaterialSpec,setLabMaterialSpec] = useState("");
+  const [labMaterialUnit,setLabMaterialUnit] = useState("");
+  const [labMaterialQuantity,setLabMaterialQuantity] = useState("");
+  const [labMaterialHazard,setLabMaterialHazard] = useState("");
+  const [labEquipmentName,setLabEquipmentName] = useState("");
+  const [labEquipmentCode,setLabEquipmentCode] = useState("");
+  const [labEquipmentRange,setLabEquipmentRange] = useState("");
+  const [labEquipmentCalibration,setLabEquipmentCalibration] = useState("");
+  const [labEquipmentStatus,setLabEquipmentStatus] = useState("متاح - يحتاج التحقق قبل الاستخدام");
+  const [labFormulaBatchSize,setLabFormulaBatchSize] = useState("100");
+  const [labFormulaBatchUnit,setLabFormulaBatchUnit] = useState("كجم");
+  const [labFormulaBasis,setLabFormulaBasis] = useState("وزني (w/w)");
+  const [labFormulaText,setLabFormulaText] = useState("");
 
   const storageKey = authSession?.user?.id ? KEY + ":" + authSession.user.id : KEY;
   const syncMetaKey = organizationId && authSession?.user?.id ? KEY + ":cloud-sync-meta:" + organizationId + ":" + authSession.user.id : "";
@@ -999,14 +1023,101 @@ export default function App() {
   };
 
 
+  const generateLabGuidance = () => {
+    if(!labTitle.trim() || !labInputs.trim()) {
+      Alert.alert("بيانات ناقصة","أدخل اسم التجربة والمدخلات أولاً حتى أجهز لك خطة العمل.");
+      return;
+    }
+    const guidanceByType = {
+      "تطوير تركيبة": [
+        "الهدف: تحديد أثر مكونات التركيبة ونِسَبها على خصائص المنتج.",
+        "المنهج: ابدأ بعينة صغيرة وضابطة، ثم غيّر عاملاً واحداً في كل تجربة قدر الإمكان.",
+        "سجّل: النسب بالوزن، ترتيب الإضافة، درجة الحرارة، زمن الخلط، pH عند ملاءمته، اللزوجة والمظهر والثبات.",
+        "قارن النتائج بالعينة الضابطة وكرر التجربة قبل اعتماد أي تعديل."
+      ],
+      "محاكاة عملية": [
+        "الهدف: بناء وصف واضح للعملية وحدود النظام قبل الحساب.",
+        "حدّد: المدخلات والمخرجات، أساس الحساب، الوحدات، ظروف التشغيل، الفواقد والافتراضات.",
+        "راجع اتزان الكتلة والطاقة عند انطباقهما، ثم اختبر حساسية النتائج لتغير أهم المتغيرات.",
+        "وثّق مصدر كل قيمة وافصل القياسات الفعلية عن القيم المفترضة."
+      ],
+      "تحليل جودة": [
+        "حدّد مواصفة قبول معتمدة وطريقة اختبار مناسبة لكل خاصية.",
+        "ضع خطة أخذ عينات ممثلة، وعدد المكررات، ووحدات القياس وأداة القياس.",
+        "سجّل معايرة الأجهزة ودرجة الحرارة وزمن الاختبار والنتائج الخام.",
+        "لا تصدر قرار قبول أو رفض من هذا التوجيه وحده؛ طبّق مواصفة المؤسسة ونتائج الاختبار الفعلي."
+      ],
+      "حساب تكلفة": [
+        "حدّد حجم الدفعة ومردود المنتج النهائي والوحدات المستخدمة.",
+        "احسب تكلفة كل مادة من الكمية المستهلكة مضروبة في تكلفة وحدتها.",
+        "أضف العمالة والطاقة والتعبئة والفواقد والتكاليف المباشرة الأخرى عند توفر بياناتها.",
+        "اعرض تكلفة الدفعة وتكلفة الوحدة، واذكر العناصر غير المحتسبة بوضوح."
+      ],
+      "دراسة صلاحية": [
+        "صمّم بروتوكولاً يحدد المنتج والعبوة وظروف التخزين ونقاط السحب الزمنية.",
+        "اختر مؤشرات فيزيائية وكيميائية وحسية وميكروبيولوجية بحسب طبيعة المنتج والمخاطر.",
+        "استخدم عينات ممثلة وطرق اختبار موثقة، وسجّل أي تغير في ظروف التخزين.",
+        "لا تستنتج مدة صلاحية تجارية دون بيانات زمنية كافية واختبارات مناسبة وتقييم مختص."
+      ],
+      "مراجعة علمية": [
+        "حوّل السؤال إلى كلمات مفتاحية محددة، وابحث عن مراجع أولية ومراجعات علمية موثوقة.",
+        "تحقق من المؤلفين والسنة والمجلة وDOI والمنهج وحجم العينة وحدود الدراسة.",
+        "قارن النتائج بين أكثر من مصدر، ولا تعتمد على الملخص وحده.",
+        "سجّل الاستنتاجات المدعومة، وما يزال غير محسوم، وأي تعارض بين المصادر."
+      ]
+    };
+    const steps = guidanceByType[labType] || guidanceByType["تطوير تركيبة"];
+    const inputLines = labInputs.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+    const lines = [
+      "خطة إرشادية محلية — ليست تحليلاً ذكياً متصلاً بالإنترنت",
+      "التجربة: " + labTitle.trim(),
+      "النوع: " + labType,
+      "المنتج/العملية: " + (labProduct.trim() || "غير محدد"),
+      "",
+      "خطوات العمل المقترحة:",
+      ...steps.map((x,i)=>(i+1)+". "+x),
+      "",
+      "المدخلات المسجلة ("+inputLines.length+" سطر):",
+      ...inputLines.map(x=>"• "+x),
+      "",
+      "قبل التنفيذ: راجع نشرات السلامة (SDS)، معدات الوقاية، توافق المواد، والتهوية والتخلص الآمن من المخلفات. لا تخلط مواداً مجهولة أو مواد تنظيف مختلفة.",
+      "التوثيق المطلوب: التاريخ، منفذ التجربة، رقم العينة/التشغيلة، الأجهزة ومعايرتها، الظروف، النتائج الخام، الانحرافات، والاستنتاج.",
+      "حدود الأداة: هذه قائمة تحقق إرشادية ثابتة تعمل دون اتصال أو تكلفة خدمة. لا تستبدل بروتوكولاً معتمداً أو مراجعة مهندس/مختص أو اختباراً فعلياً."
+    ];
+    setLabGuidance(lines.join("\n"));
+  };
+
   const addLabExperiment = async () => {
     if(!labTitle.trim() || !labInputs.trim()) {
       Alert.alert("بيانات التجربة ناقصة","أدخل اسم التجربة والمدخلات أو خطوات العمل."); return;
     }
-    const record={id:"lab-"+Date.now(),title:labTitle.trim(),type:labType,product:labProduct.trim(),inputs:labInputs.trim(),results:labResults.trim(),evidence:labEvidence.trim(),status:"مسودة",date:stamp()};
+    const record={id:"lab-"+Date.now(),discipline:labDiscipline||"عام",category:labCategory||"غير مصنف",title:labTitle.trim(),objective:labObjective.trim(),hypothesis:labHypothesis.trim(),equipment:labEquipment.trim(),type:labType,product:labProduct.trim(),inputs:labInputs.trim(),procedure:labProcedure.trim(),measurements:labMeasurements.trim(),safety:labSafety.trim(),waste:labWaste.trim(),results:labResults.trim(),evidence:labEvidence.trim(),guidance:labGuidance,status:"مسودة",date:stamp()};
     await persist({...data,labExperiments:[...(data.labExperiments||[]),record]});
-    setLabTitle("");setLabProduct("");setLabInputs("");setLabResults("");setLabEvidence("");
-    Alert.alert("تم حفظ التجربة","حُفظ سجل المعمل الافتراضي محلياً، وستتبعه المزامنة السحابية بعد تأسيسها.");
+    setLabTitle("");setLabObjective("");setLabHypothesis("");setLabEquipment("");setLabProduct("");setLabInputs("");setLabProcedure("");setLabMeasurements("");setLabSafety("");setLabWaste("");setLabResults("");setLabEvidence("");setLabGuidance("");setLabCategory("عام");
+    Alert.alert("تم حفظ التجربة","حُفظ سجل المعمل الافتراضي على الجهاز. إذا كانت المزامنة السحابية مهيأة فسيتم رفعه تلقائياً عند توفر الاتصال؛ وإلا يمكنك تأسيسها من إدارة السحابة.");
+  };
+
+  const addLabMaterial = async () => {
+    if(!labMaterialName.trim() || !labMaterialUnit.trim()) {
+      Alert.alert("بيانات المادة ناقصة","أدخل اسم المادة ووحدة القياس."); return;
+    }
+    if(labDiscipline==="كيميائية" && !labMaterialHazard.trim()) {
+      Alert.alert("بيانات السلامة مطلوبة","أدخل ملخص مخاطر المادة أو اكتب: غير محدد - يلزم الرجوع إلى صحيفة بيانات السلامة SDS."); return;
+    }
+    const record={id:"labmat-"+Date.now(),discipline:labDiscipline||"عام",category:labCategory||"عام",name:labMaterialName.trim(),specification:labMaterialSpec.trim(),unit:labMaterialUnit.trim(),quantity:labMaterialQuantity.trim(),hazard:labMaterialHazard.trim()||"لم يتم تحديد المخاطر - يلزم التحقق من المصدر المعتمد",date:stamp()};
+    await persist({...data,labMaterials:[...(data.labMaterials||[]),record]});
+    setLabMaterialName("");setLabMaterialSpec("");setLabMaterialUnit("");setLabMaterialQuantity("");setLabMaterialHazard("");
+    Alert.alert("تم تسجيل المادة","أُضيفت المادة إلى سجل المعمل. راجع المواصفات ومصدر السلامة قبل استخدامها.");
+  };
+
+  const addLabEquipment = async () => {
+    if(!labEquipmentName.trim()) {
+      Alert.alert("بيانات الجهاز ناقصة","أدخل اسم الجهاز أو المعدة."); return;
+    }
+    const record={id:"labeq-"+Date.now(),discipline:labDiscipline||"عام",category:labCategory||"عام",name:labEquipmentName.trim(),code:labEquipmentCode.trim(),range:labEquipmentRange.trim(),calibration:labEquipmentCalibration.trim(),status:labEquipmentStatus,date:stamp()};
+    await persist({...data,labEquipment:[...(data.labEquipment||[]),record]});
+    setLabEquipmentName("");setLabEquipmentCode("");setLabEquipmentRange("");setLabEquipmentCalibration("");setLabEquipmentStatus("متاح - يحتاج التحقق قبل الاستخدام");
+    Alert.alert("تم تسجيل الجهاز","أُضيف الجهاز إلى سجل المعمل. لا تستخدمه في قياس حرج قبل التحقق من صلاحيته ومعايرته.");
   };
 
   const addQualityCheck = async () => {
@@ -1253,7 +1364,8 @@ export default function App() {
 
   const canManageOrganization = OFFLINE_MODE || !isSupabaseConfigured || ["owner","admin"].includes(organizationRole);
   const canOpenScreen = value => {
-    if(value==="الإعدادات" || value==="الإدارات" || DEPARTMENTS.some(([name])=>name===value)) return true;
+    if(value==="الإعدادات" || value==="الإدارات" || value==="المطور" || value==="الاتصال بنا" || value==="المكتبة" || DEPARTMENTS.some(([name])=>name===value)) return true;
+    if(value==="ملخص الأداء" || value==="التقارير" || value==="المعمل الافتراضي") return canManageOrganization || organizationRole==="viewer";
     if(canManageOrganization || organizationRole==="viewer") return true;
     if(organizationRole==="supervisor") return ["الرئيسية","الإدارات","المبيعات","المخزون","الإنتاج"].includes(value);
     if(organizationRole==="employee") return ["الرئيسية","الإدارات","المبيعات"].includes(value);
@@ -1270,7 +1382,16 @@ export default function App() {
     }
     setScreen(value); setName(""); setAmount(""); setQuantity(""); setNote("");
   };
-  const header = <View style={s.header}>
+  const header = screen==="الرئيسية" ? <View style={[s.header,s.homeHeader]}>
+    <View style={s.homeHeaderIdentity}>
+      <Text style={s.brand}>جــوري</Text>
+      <Text style={s.homeTagline}>الإدارة الذكية</Text>
+      <Text style={s.tagline}>معامل جوري للصناعات المتعددة</Text>
+    </View>
+    <View style={s.homeLogo}>
+      {BRAND_LOGO ? <Image source={BRAND_LOGO} style={s.logoImage} resizeMode="contain"/> : <Text style={s.logoText}>ج</Text>}
+    </View>
+  </View> : <View style={s.header}>
     <View style={s.headerIdentity}>
       <Text style={s.brand}>جــوري</Text>
       <Text style={s.tagline}>معامل جوري للصناعات المتعددة</Text>
@@ -1281,56 +1402,72 @@ export default function App() {
     </View>
   </View>;
 
-  const recentActivity = [
-    ...(data.sales||[]).map(x=>({...x,activityType:"بيع",activityIcon:"🛒",activityAmount:x.amount})),
-    ...(data.expenses||[]).map(x=>({...x,activityType:"مصروف",activityIcon:"💸",activityAmount:x.amount})),
-    ...(data.purchases||[]).map(x=>({...x,activityType:"مشتريات",activityIcon:"📦",activityAmount:x.totalCost})),
-    ...(data.productions||[]).map(x=>({...x,activityType:"إنتاج",activityIcon:"🏭",activityAmount:x.outputQuantity,activityUnit:"وحدة"}))
-  ].sort((a,b)=>new Date(b.date||0)-new Date(a.date||0)).slice(0,5);
+  const homeTiles = [
+    {title:"الإدارات",subtitle:"إدارات وأقسام المؤسسة",icon:"🏢",target:"الإدارات"},
+    {title:"ملخص الأداء",subtitle:"المؤشرات والنتائج",icon:"📊",target:"ملخص الأداء"},
+    {title:"المعمل",subtitle:"الغذائي والكيميائي",icon:"🔬",target:"المعمل الافتراضي"},
+    {title:"التقارير",subtitle:"التقارير والتحليلات",icon:"📈",target:"التقارير"},
+    {title:"الإعدادات",subtitle:"إعدادات وتخصيص النظام",icon:"⚙️",target:"الإعدادات"},
+    {title:"المكتبة",subtitle:"المراجع والكتب والوثائق",icon:"📚",target:"المكتبة"},
+    {title:"الاتصال بنا",subtitle:"تواصل مباشرة مع المطور",icon:"✉️",target:"الاتصال بنا"},
+    {title:"المطور",subtitle:"بيانات المطور",icon:"👨‍💻",target:"المطور"}
+  ];
+  const home = <View style={s.homeGrid}>
+    {homeTiles.filter(item=>canOpenScreen(item.target)).map(item=><Pressable key={item.target} style={s.homeTile} onPress={()=>go(item.target)}>
+      <View style={s.homeTileTop}><View style={s.homeTileIcon}><Text style={s.homeTileIconText}>{item.icon}</Text></View></View>
+      <Text style={s.homeTileTitle}>{item.title}</Text><Text style={s.homeTileSubtitle}>{item.subtitle}</Text>
+    </Pressable>)}
+    {operationalError?<Text style={[s.status,{color:C.red,backgroundColor:C.errorBg,padding:10,borderRadius:10}]}>{operationalError}</Text>:null}
+  </View>;
 
-  const home = <>
-    <View style={s.hero}>
-      <View style={s.heroTopLine}>
-        <Text style={s.heroEyebrow}>لوحة التحكم الرئيسية</Text>
-        <View style={s.syncPill}><View style={s.syncDot}/><Text style={s.syncText}>{organizationId?"متصل بالمؤسسة":"الوضع المحلي"}</Text></View>
-      </View>
-      <Text style={s.heroTitle}>أهلاً بك في جوري</Text>
-      <Text style={s.heroSub}>إدارة أعمالك.. بصورة أوضح وقرار أسرع</Text>
-      <Text style={s.heroCaption}>{organizationRole==="employee"?"صلاحية الموظف • تسجيل المبيعات فقط":organizationRole==="supervisor"?"صلاحية المشرف • المبيعات والمخزون والإنتاج":organizationRole==="viewer"?"وضع المشاهدة • دون تعديل":"معاً.. نحو نجاح أكبر"}</Text>
-      {operationalError?<Text style={[s.status,{color:"#FFD6D6"}]}>{operationalError}</Text>:null}
-      {["supervisor","employee","viewer"].includes(organizationRole)&&!operationalReady&&!operationalError?<Text style={s.hint}>جارٍ تحميل بيانات المؤسسة من السحابة...</Text>:null}
-    </View>
-
-    <View style={s.sectionHeading}><Section>ملخص الأداء اليوم</Section><Text style={s.dateLabel}>{new Date().toLocaleDateString("ar",{weekday:"long",day:"numeric",month:"long"})}</Text></View>
+  const performanceScreen = <>
+    <View style={s.sectionHeading}><Section>مؤشرات الأداء اليومية</Section><Text style={s.dateLabel}>{new Date().toLocaleDateString("ar",{weekday:"long",day:"numeric",month:"long"})}</Text></View>
     <View style={s.dashboardGrid}>
       <View style={s.dashboardMetric}><Text style={s.metricLabel}>مبيعات اليوم</Text><Text style={s.metricValue}>{money(dailyReport.sales)}</Text><Text style={s.metricFoot}>{dailyReport.salesCount} عملية بيع</Text></View>
       <View style={s.dashboardMetric}><Text style={s.metricLabel}>مصروفات اليوم</Text><Text style={s.metricValue}>{money(dailyReport.expenses)}</Text><Text style={s.metricFoot}>{dailyReport.expenseCount} عملية</Text></View>
-      {canManageOrganization||organizationRole==="viewer" ? <>
-        <View style={s.dashboardMetric}><Text style={s.metricLabel}>صافي اليوم التقديري</Text><Text style={[s.metricValue,{color:dailyReport.net>=0?C.brand:C.red}]}>{money(dailyReport.net)}</Text><Text style={s.metricFoot}>بعد التكلفة والمصروفات المسجلة</Text></View>
-        <View style={s.dashboardMetric}><Text style={s.metricLabel}>أصناف المخزون</Text><Text style={s.metricValue}>{data.stock.length}</Text><Text style={s.metricFoot}>صنف مسجل</Text></View>
-      </> : <View style={s.dashboardMetric}><Text style={s.metricLabel}>أصناف المخزون</Text><Text style={s.metricValue}>{data.stock.length}</Text><Text style={s.metricFoot}>صنف مسجل</Text></View>}
+      <View style={s.dashboardMetric}><Text style={s.metricLabel}>صافي اليوم التقديري</Text><Text style={[s.metricValue,{color:dailyReport.net>=0?C.brand:C.red}]}>{money(dailyReport.net)}</Text><Text style={s.metricFoot}>بعد التكلفة والمصروفات المسجلة</Text></View>
+      <View style={s.dashboardMetric}><Text style={s.metricLabel}>أصناف المخزون</Text><Text style={s.metricValue}>{(data.stock||[]).length}</Text><Text style={s.metricFoot}>صنف مسجل</Text></View>
+      <View style={s.dashboardMetric}><Text style={s.metricLabel}>الإنتاج المسجل</Text><Text style={s.metricValue}>{(data.productions||[]).length}</Text><Text style={s.metricFoot}>عملية إنتاج</Text></View>
+      <View style={s.dashboardMetric}><Text style={s.metricLabel}>فحوصات الجودة</Text><Text style={s.metricValue}>{(data.qualityChecks||[]).length}</Text><Text style={s.metricFoot}>فحص مسجل</Text></View>
     </View>
+    <Card><Text style={s.body}>تعرض هذه المؤشرات البيانات المسجلة داخل جوري فقط، وتتغير مع تحديث سجلات التشغيل.</Text></Card>
+  </>;
 
-    <View style={s.sectionHeading}><Section>العمليات السريعة</Section></View>
+  const libraryScreen = <>
+    <Section>مكتبة جوري العلمية والإدارية</Section>
+    <Text style={s.body}>مساحة موحدة لتنظيم الكتب والمراجع العلمية والمواصفات القياسية وأدلة التشغيل والوثائق الإدارية.</Text>
     <View style={s.quickGrid}>
-      {[["الإدارات","الإدارات","🏢"],["تسجيل مبيعات","المبيعات","🛒"],["إضافة مشتريات","المشتريات","📦"],["تسجيل مصروفات","المصروفات","💸"],["إدارة المخزون","المخزون","🗃️"],["التجارب المعملية","المعمل الافتراضي","🔬"],["التقارير","التقارير","📊"]].filter(x=>canOpenScreen(x[1])).map(x=><Pressable key={x[1]} style={s.quick} onPress={()=>go(x[1])}><View style={s.quickIconWrap}><Text style={s.quickIcon}>{x[2]}</Text></View><Text style={s.quickTitle}>{x[0]}</Text><Text style={s.quickArrow}>‹</Text></Pressable>)}
-    </View>
-
-    <View style={s.sectionHeading}><Section>النشاط الأخير</Section><Text style={s.activityCount}>{recentActivity.length} سجلات</Text></View>
-    <Card>
-      {recentActivity.length===0?<Empty>لا توجد عمليات حديثة مسجلة.</Empty>:recentActivity.map((item,index)=><View key={item.id||index} style={[s.activityRow,index===recentActivity.length-1&&s.activityLast]}>
-        <View style={s.activityIconWrap}><Text style={s.activityIcon}>{item.activityIcon}</Text></View>
-        <View style={s.activityDetails}><Text style={s.activityTitle}>{item.name||item.productName||item.activityType}</Text><Text style={s.activityMeta}>{item.activityType} • {item.date?new Date(item.date).toLocaleDateString("ar"):""}</Text></View>
-        <Text style={s.activityAmount}>{item.activityType==="إنتاج"?String(item.activityAmount||0)+" وحدة":money(item.activityAmount)}</Text>
+      {[
+        ["📘","مراجع التصنيع الغذائي","الأغذية، العمليات، الهندسة والتقنيات."],
+        ["🧪","مراجع الصناعات الكيميائية","الصابون والمنظفات والكيمياء التطبيقية."],
+        ["📏","المواصفات القياسية","مواصفات المنتجات وطرق الفحص والتحليل."],
+        ["🦺","الجودة والسلامة","أنظمة الجودة وHSE وإجراءات العمل."],
+        ["🏭","التشغيل والصيانة","أدلة التشغيل والصيانة وتحسين العمليات."],
+        ["📂","الوثائق والنماذج","النماذج والسجلات والمستندات المؤسسية."]
+      ].map(([icon,title,description])=><View key={title} style={s.libraryCard}>
+        <Text style={s.libraryIcon}>{icon}</Text><Text style={s.cardTitle}>{title}</Text><Text style={s.hint}>{description}</Text>
+        <Text style={s.libraryEmpty}>لا توجد مراجع مضافة حالياً</Text>
       </View>)}
-    </Card>
+    </View>
+    <Card><Text style={s.hint}>هذه هي البنية الأولية للمكتبة. لم تُضف ملفات أو كتب بعد، ولن تُعرض مراجع غير موثقة على أنها مصادر معتمدة.</Text></Card>
+  </>;
 
+  const contactScreen = <>
+    <Section>تواصل مباشر</Section>
     <Card>
-      <View style={s.trustHeading}><Text style={s.trustIcon}>🧼</Text><View style={{flex:1}}><Text style={s.cardTitle}>مشروع TRUST للصابون</Text><Text style={s.hint}>متابعة المبيعات والتشغيل اليومي</Text></View></View>
-      <View style={s.trustStats}><View><Text style={s.metricLabel}>مبيعات اليوم</Text><Text style={s.metricValue}>{money(trustDaySummary.revenue)}</Text></View><Text style={s.trustStatus}>قيد التشغيل</Text></View>
-      <Btn title="فتح لوحة متابعة TRUST" secondary onPress={()=>go("متابعة TRUST")}/>
+      <View style={s.contactIcon}><Text style={s.contactIconText}>✉️</Text></View>
+      <Text style={s.cardTitle}>البريد الإلكتروني الشخصي</Text>
+      <Text style={s.contactEmail}>mohmedballa777@gmail.com</Text>
+      <Text style={s.body}>للاستفسارات والملاحظات والمقترحات المتعلقة بمنظومة جوري.</Text>
+      <Btn title="إرسال بريد إلكتروني" onPress={()=>Linking.openURL("mailto:mohmedballa777@gmail.com?subject="+encodeURIComponent("التواصل عبر منظومة جوري"))}/>
     </Card>
-    <Text style={s.disclaimer}>الأرقام المعروضة محسوبة من السجلات المسجلة داخل جوري.</Text>
+    <Card><Text style={s.hint}>سيتم فتح تطبيق البريد الإلكتروني على جهازك لإرسال الرسالة.</Text></Card>
+  </>;
+
+  const developerScreen = <>
+    <Card><View style={s.developerIdentity}><View style={s.developerAvatar}><Text style={s.developerAvatarText}>م</Text></View><Text style={s.developerName}>م. محمد مصطفى بله</Text><Text style={s.developerRole}>مهندس تصنيع غذائي وتشغيل صناعي وجودة</Text></View></Card>
+    <Section>بيانات المطور</Section>
+    <Card><Text style={s.cardTitle}>منظومة جوري – الإدارة الذكية</Text><Text style={s.body}>تصميم وتطوير منظومة إدارية متكاملة لمعامل جوري للصناعات المتعددة.</Text><Text style={s.hint}>الهوية: جوري</Text><Text style={s.hint}>الإصدار: إصدار أولي</Text></Card>
   </>;
 
   const customersScreen = <>
@@ -1475,7 +1612,7 @@ export default function App() {
     <Field label="اسم الوصفة" value={recipeName} onChange={setRecipeName} placeholder="مثال: وصفة صابون TRUST"/>
     <Field label="اسم المنتج النهائي" value={recipeProduct} onChange={setRecipeProduct}/>
     <Field label="الكمية الأساسية الناتجة" value={recipeOutput} onChange={setRecipeOutput} keyboardType="decimal-pad"/>
-    <View style={s.field}><Text style={s.label}>المواد الخام للوصفة</Text><TextInput value={recipeMaterials} onChangeText={setRecipeMaterials} multiline numberOfLines={4} placeholder={"صابون خام | 20\nعبوات 350 مل | 50"} placeholderTextColor="#98A2B3" textAlignVertical="top" style={[s.input,{minHeight:100}]}/></View>
+    <View style={s.field}><Text style={s.label}>المواد الخام للوصفة</Text><TextInput value={recipeMaterials} onChangeText={setRecipeMaterials} multiline numberOfLines={4} placeholder={"صابون خام | 20\nعبوات 350 مل | 50"} placeholderTextColor={C.muted} textAlignVertical="top" style={[s.input,{minHeight:100}]}/></View>
     <Btn title="حفظ الوصفة القياسية" onPress={addRecipe}/>
   </Card>{(data.recipes||[]).length===0?<Empty>لم تُحفظ وصفات بعد.</Empty>:(data.recipes||[]).map(recipe=><Card key={recipe.id}><Text style={s.cardTitle}>{recipe.name}</Text><Text style={s.hint}>المنتج: {recipe.productName} • الكمية الأساسية: {recipe.baseOutput}</Text><Text style={s.hint}>المواد: {recipe.materials.map(x=>x.itemName+" ("+x.quantity+")").join("، ")}</Text><Btn title="استخدام هذه الوصفة للإنتاج" onPress={()=>{setSelectedRecipeId(recipe.id);setProductionProduct(recipe.productName);setProductionOutput(String(recipe.baseOutput));setProductionMaterials("");}} secondary/></Card>)}
   <Section>تسجيل دفعة إنتاج</Section><Text style={s.body}>أدخل المنتج النهائي والمواد الخام. يجب أن تكون المواد الخام مسجلة في المخزون ولها تكلفة شراء.</Text><Card>
@@ -1484,7 +1621,7 @@ export default function App() {
     <Field label="الكمية المنتجة" value={productionOutput} onChange={setProductionOutput} keyboardType="decimal-pad"/>
     <Field label="رقم التشغيلة (يُنشأ تلقائياً إذا تُرك فارغاً)" value={productionLot} onChange={setProductionLot} placeholder="مثال: TRUST-2026-001"/>
     {selectedRecipeId && previewOutput>0?<Card><Text style={s.cardTitle}>تقدير ما قبل الإنتاج</Text>{productionPreview.map(x=><Text key={x.name} style={s.hint}>{x.name}: مطلوب {x.required.toFixed(2)} • متاح {x.available} • تكلفة تقديرية {money(x.required*x.unitCost)}</Text>)}<Text style={s.hint}>إجمالي تكلفة الدفعة المتوقعة: {money(previewTotal)}</Text><Text style={s.hint}>تكلفة الوحدة المتوقعة: {money(previewTotal/previewOutput)}</Text><Text style={[s.status,{color:previewHasIssue?C.red:C.brand}]}>{previewHasIssue?"تنبيه: راجع الرصيد أو تكلفة إحدى المواد قبل الإنتاج":"المواد متاحة وتكاليفها مسجلة"}</Text></Card>:null}
-    {!selectedRecipeId?<View style={s.field}><Text style={s.label}>المواد الخام المستهلكة (مادة في كل سطر)</Text><TextInput value={productionMaterials} onChangeText={setProductionMaterials} multiline numberOfLines={5} placeholder={"مثال:\nصابون خام | 20\nعبوات 350 مل | 50"} placeholderTextColor="#98A2B3" textAlignVertical="top" style={[s.input,{minHeight:120}]}/><Text style={s.hint}>الصيغة: اسم المادة | الكمية. استخدم سطراً مستقلاً لكل مادة.</Text></View>:<Btn title="إلغاء الوصفة واستخدام مواد يدوية" onPress={()=>setSelectedRecipeId("")} secondary/>}
+    {!selectedRecipeId?<View style={s.field}><Text style={s.label}>المواد الخام المستهلكة (مادة في كل سطر)</Text><TextInput value={productionMaterials} onChangeText={setProductionMaterials} multiline numberOfLines={5} placeholder={"مثال:\nصابون خام | 20\nعبوات 350 مل | 50"} placeholderTextColor={C.muted} textAlignVertical="top" style={[s.input,{minHeight:120}]}/><Text style={s.hint}>الصيغة: اسم المادة | الكمية. استخدم سطراً مستقلاً لكل مادة.</Text></View>:<Btn title="إلغاء الوصفة واستخدام مواد يدوية" onPress={()=>setSelectedRecipeId("")} secondary/>}
     <Field label="تكاليف إضافية للدفعة (اختياري)" value={productionExtraCost} onChange={setProductionExtraCost} keyboardType="decimal-pad"/>
     <Field label="ملاحظات (اختياري)" value={productionNote} onChange={setProductionNote}/>
     <Btn title="حفظ دفعة الإنتاج" onPress={addProduction}/>
@@ -1579,28 +1716,110 @@ export default function App() {
     </Card>
   </>;
 
+  const labFormulaRows=(labFormulaText||"").split(/\r?\n/).map(line=>line.trim()).filter(Boolean).map(line=>{
+    const parts=line.split("|");
+    const name=(parts[0]||"").trim();
+    const raw=(parts[1]||"").trim().replace(",",".");
+    const percentage=Number(raw);
+    return {name,percentage,valid:parts.length===2&&!!name&&raw!==""&&Number.isFinite(percentage)&&percentage>=0};
+  });
+  const labFormulaTotal=labFormulaRows.reduce((sum,row)=>sum+(row.valid?row.percentage:0),0);
+  const labFormulaBatch=Number(String(labFormulaBatchSize).replace(",","."));
+  const labFormulaReady=labFormulaRows.length>0&&labFormulaRows.every(row=>row.valid)&&Number.isFinite(labFormulaBatch)&&labFormulaBatch>0&&labFormulaTotal<=100.000001;
+
   const labScreen = <>
-    <Section>المعمل الافتراضي — تطوير وتجارب</Section>
-    <Text style={s.body}>سجّل الفرضيات والمدخلات والنتائج. النتائج الحسابية أو المقترحة لا تُعد اعتماداً للجودة أو بديلاً عن الاختبارات المعملية الفعلية.</Text>
-    <Card>
-      <Field label="اسم التجربة أو المشروع" value={labTitle} onChange={setLabTitle}/>
-      <Text style={s.label}>نوع العمل</Text><View style={s.roleRow}>{["تطوير تركيبة","محاكاة عملية","تحليل جودة","حساب تكلفة","دراسة صلاحية","مراجعة علمية"].map(v=><Pressable key={v} onPress={()=>setLabType(v)} style={[s.roleChip,labType===v&&s.roleSelected]}><Text style={labType===v?s.roleSelectedText:s.roleText}>{v}</Text></Pressable>)}</View>
-      <Field label="المنتج أو العملية" value={labProduct} onChange={setLabProduct} placeholder="مثال: صابون سائل أو تبلور السكر"/>
-      <View style={s.field}><Text style={s.label}>المكونات والمدخلات والافتراضات</Text><TextInput value={labInputs} onChangeText={setLabInputs} multiline numberOfLines={4} placeholder="المادة | الكمية | الوحدة، أو ظروف التشغيل" placeholderTextColor="#98A2B3" textAlignVertical="top" style={[s.input,{minHeight:95}]}/></View>
-      <View style={s.field}><Text style={s.label}>النتائج والملاحظات</Text><TextInput value={labResults} onChangeText={setLabResults} multiline numberOfLines={4} placeholder="النتائج، الحسابات، الملاحظات والقيود" placeholderTextColor="#98A2B3" textAlignVertical="top" style={[s.input,{minHeight:95}]}/></View>
-      <Field label="رابط مرجع علمي أو مصدر" value={labEvidence} onChange={setLabEvidence} autoCapitalize="none"/>
-      <Btn title="حفظ التجربة" onPress={addLabExperiment}/>
-    </Card>
-    <Section>مصادر علمية مفتوحة</Section>
-    {[
-      ["FAOSTAT","بيانات الزراعة والغذاء والإنتاج والتجارة","https://www.fao.org/faostat/"],
-      ["FAO AGRIS","أبحاث ومراجع علوم الغذاء والزراعة — CC BY 4.0 للبيانات الوصفية","https://www.fao.org/agris/agris-ods"],
-      ["USDA FoodData Central","تركيب الأغذية والعناصر الغذائية — يتطلب مفتاح API مجاني من data.gov","https://fdc.nal.usda.gov/api-guide/"],
-      ["WHO Nutrition & Food Safety","مراجع التغذية وسلامة الغذاء والملوثات","https://www.who.int/teams/nutrition-and-food-safety/databases"]
-    ].map(source=><Card key={source[0]}><Text style={s.cardTitle}>{source[0]}</Text><Text style={s.body}>{source[1]}</Text><Btn title="فتح المصدر" secondary onPress={()=>Linking.openURL(source[2]).catch(()=>Alert.alert("تعذر فتح الرابط","انسخ الرابط وافتحه في المتصفح."))}/></Card>)}
-    <Section>سجل التجارب</Section>
-    {(data.labExperiments||[]).length===0?<Empty>لا توجد تجارب مسجلة.</Empty>:(data.labExperiments||[]).slice().reverse().map(x=><Card key={x.id}><Text style={s.cardTitle}>{x.title}</Text><Text style={s.hint}>{x.type} • {x.product||"غير محدد"} • {new Date(x.date).toLocaleString("ar")}</Text><Text style={s.body}>المدخلات: {x.inputs}</Text>{x.results?<Text style={s.body}>النتائج: {x.results}</Text>:null}{x.evidence?<Btn title="فتح المرجع" secondary onPress={()=>Linking.openURL(x.evidence).catch(()=>Alert.alert("تعذر فتح الرابط","تحقق من الرابط."))}/>:null}<Text style={s.status}>الحالة: {x.status}</Text></Card>)}
+    <Section>المعمل الافتراضي — بوابة البحث والتطوير</Section>
+    <Text style={s.body}>اختر تخصص المعمل لفتح مساحة مستقلة للتجارب والمواد والمراجع والسجلات.</Text>
+    {!labDiscipline ? <View style={s.departmentGrid}>
+      {[["غذائية","🍎","معمل الصناعات الغذائية","تطوير الأغذية والمشروبات وعمليات التصنيع والتحاليل والجودة والصلاحية."],["كيميائية","⚗️","معمل الصناعات الكيميائية","تطوير التركيبات والصابون والمنظفات والمواد الكيميائية واختبارات الخواص والثبات."]].map(([id,icon,title,desc])=><Pressable key={id} style={s.departmentCard} onPress={()=>{setLabCategory("عام");setLabDiscipline(id);}}>
+        <View style={s.departmentIcon}><Text style={s.departmentIconText}>{icon}</Text></View>
+        <Text style={s.departmentCardTitle}>{title}</Text><Text style={s.body}>{desc}</Text><Text style={s.departmentCardMeta}>دخول المعمل ←</Text>
+      </Pressable>)}
+    </View> : <>
+      <Btn title="‹ العودة إلى نافذتي المعمل" secondary onPress={()=>{setLabDiscipline("");setLabCategory("عام");}}/>
+      <Section>{labDiscipline==="غذائية"?"معمل الصناعات الغذائية":"معمل الصناعات الكيميائية"}</Section>
+      <Text style={s.body}>{labDiscipline==="غذائية"?"يشمل الألبان والعصائر والمخبوزات والسكر والزيوت واللحوم والمعلبات والأغذية المجففة وغيرها.":"يشمل الصابون والمنظفات والمطهرات والدهانات والمواد اللاصقة ومعالجة المياه وغيرها من الصناعات الكيميائية."}</Text>
+      <Card>
+        <Field label="اسم التجربة أو المشروع" value={labTitle} onChange={setLabTitle}/>
+        <Field label="هدف التجربة" value={labObjective} onChange={setLabObjective} placeholder="ما السؤال أو المشكلة التي نريد حلها؟"/>
+        <Field label="الفرضية أو النتيجة المتوقعة" value={labHypothesis} onChange={setLabHypothesis} placeholder="ما الذي نتوقع اختباره؟"/>
+        <Text style={s.label}>التخصص الفرعي</Text><View style={[s.roleRow,{flexWrap:"wrap",justifyContent:"flex-start",gap:6}]}>{(labDiscipline==="غذائية"?["عام","الألبان","العصائر والمشروبات","المخبوزات","السكر","الزيوت والدهون","اللحوم","المعلبات","الأغذية المجففة","الإضافات الغذائية","مياه وأغذية"]:["عام","الصابون والمنظفات","المطهرات","الدهانات والطلاءات","المواد اللاصقة","معالجة المياه","البوليمرات والبلاستيك","الكيمياء العضوية","الكيمياء غير العضوية","مستحضرات التجميل","المواد المعملية"]).map(v=><Pressable key={v} onPress={()=>setLabCategory(v)} style={[s.roleChip,labCategory===v&&s.roleSelected]}><Text style={labCategory===v?s.roleSelectedText:s.roleText}>{v}</Text></Pressable>)}</View>
+        <Text style={s.label}>نوع العمل</Text><View style={s.roleRow}>{["تطوير تركيبة","محاكاة عملية","تحليل جودة","حساب تكلفة","دراسة صلاحية","مراجعة علمية"].map(v=><Pressable key={v} onPress={()=>setLabType(v)} style={[s.roleChip,labType===v&&s.roleSelected]}><Text style={labType===v?s.roleSelectedText:s.roleText}>{v}</Text></Pressable>)}</View>
+        <Field label="المنتج أو العملية" value={labProduct} onChange={setLabProduct}/>
+        <Field label="الأجهزة والمعدات المستخدمة" value={labEquipment} onChange={setLabEquipment} placeholder="الأجهزة، السعة، وأرقام التعريف إن وجدت"/>
+        <View style={s.field}><Text style={s.label}>المكونات والمدخلات والافتراضات</Text><TextInput value={labInputs} onChangeText={setLabInputs} multiline numberOfLines={4} placeholder="المادة | الكمية | الوحدة، أو ظروف التشغيل" placeholderTextColor={C.muted} textAlignVertical="top" style={[s.input,{minHeight:95}]}/></View>
+        <View style={s.field}><Text style={s.label}>بروتوكول وخطوات التنفيذ</Text><TextInput value={labProcedure} onChangeText={setLabProcedure} multiline numberOfLines={4} placeholder="رتّب الخطوات المعتمدة، مع الزمن والظروف والوحدات..." placeholderTextColor={C.muted} textAlignVertical="top" style={[s.input,{minHeight:95}]}/></View>
+        <View style={s.field}><Text style={s.label}>خطة القياسات والاختبارات</Text><TextInput value={labMeasurements} onChangeText={setLabMeasurements} multiline numberOfLines={3} placeholder="الخاصية، طريقة القياس، الجهاز، الوحدة، وعدد المكررات..." placeholderTextColor={C.muted} textAlignVertical="top" style={[s.input,{minHeight:82}]}/></View>
+        <View style={s.field}><Text style={s.label}>متطلبات السلامة والوقاية</Text><TextInput value={labSafety} onChangeText={setLabSafety} multiline numberOfLines={3} placeholder="مراجعة SDS، معدات الوقاية، التهوية، تقييم المخاطر..." placeholderTextColor={C.muted} textAlignVertical="top" style={[s.input,{minHeight:82}]}/></View>
+        <View style={s.field}><Text style={s.label}>التعامل مع المخلفات</Text><TextInput value={labWaste} onChangeText={setLabWaste} multiline numberOfLines={2} placeholder="نوع المخلفات وطريقة جمعها والتخلص المعتمدة..." placeholderTextColor={C.muted} textAlignVertical="top" style={[s.input,{minHeight:70}]}/></View>
+        <View style={s.field}><Text style={s.label}>النتائج والملاحظات</Text><TextInput value={labResults} onChangeText={setLabResults} multiline numberOfLines={4} placeholder="النتائج، الحسابات، الملاحظات والقيود" placeholderTextColor={C.muted} textAlignVertical="top" style={[s.input,{minHeight:95}]}/></View>
+        <Field label="رابط مرجع علمي أو مصدر" value={labEvidence} onChange={setLabEvidence} autoCapitalize="none"/>
+        <Btn title="إعداد خطة التجربة ومراجعة السلامة" secondary onPress={generateLabGuidance}/>
+        {labGuidance?<Card><Text style={s.cardTitle}>خطة العمل الإرشادية المقترحة</Text><Text style={s.body}>{labGuidance}</Text></Card>:null}
+        <Btn title="حفظ التجربة" onPress={addLabExperiment}/>
+      </Card>
+      <Section>حاسبة نسب التركيبة</Section>
+      <Text style={s.body}>أدخل النسب التي حددتها أنت لتحويلها إلى كميات دفعة. الأداة تنفذ الحساب الحسابي فقط ولا تقترح تركيبات أو تثبت صلاحيتها. استخدم أساساً واحداً للنسب ولا تخلط النسب الوزنية بالحجمية.</Text>
+      <Card>
+        <Field label="حجم / كتلة الدفعة المستهدفة" value={labFormulaBatchSize} onChange={setLabFormulaBatchSize} keyboardType="decimal-pad"/>
+        <Field label="وحدة الدفعة" value={labFormulaBatchUnit} onChange={setLabFormulaBatchUnit} placeholder="كجم أو جم أو لتر أو مل"/>
+        <Text style={s.label}>أساس النسبة</Text><View style={s.roleRow}>{["وزني (w/w)","حجمي (v/v)"].map(v=><Pressable key={v} onPress={()=>setLabFormulaBasis(v)} style={[s.roleChip,labFormulaBasis===v&&s.roleSelected]}><Text style={labFormulaBasis===v?s.roleSelectedText:s.roleText}>{v}</Text></Pressable>)}</View>
+        <View style={s.field}><Text style={s.label}>مكونات التركيبة ونسبها</Text><TextInput value={labFormulaText} onChangeText={setLabFormulaText} multiline numberOfLines={5} placeholder={"مادة أولى | 40\nمادة ثانية | 35\nمادة ثالثة | 25"} placeholderTextColor={C.muted} textAlignVertical="top" style={[s.input,{minHeight:110}]}/></View>
+        {labFormulaRows.some(row=>!row.valid)?<Text style={[s.status,{color:C.red}]}>راجع تنسيق كل سطر: اسم المادة | نسبة رقمية.</Text>:null}
+        {labFormulaRows.length>0&&labFormulaRows.every(row=>row.valid)&&Number.isFinite(labFormulaBatch)&&labFormulaBatch>0&&labFormulaTotal>100.000001?<Text style={[s.status,{color:C.red}]}>مجموع النسب يتجاوز 100%؛ لا يمكن اعتماد الحساب.</Text>:null}
+        {labFormulaReady?<><Text style={s.status}>مجموع النسب: {labFormulaTotal.toFixed(3)}%</Text>{labFormulaRows.map((row,index)=><View key={index} style={s.row}><Text style={s.amount}>{(labFormulaBatch*row.percentage/100).toFixed(3)} {labFormulaBatchUnit}</Text><Text style={s.cardTitle}>{row.name} • {row.percentage}%</Text></View>)}<Text style={s.hint}>{labFormulaTotal<99.999999?"المتبقي غير الموزع: "+(100-labFormulaTotal).toFixed(3)+"% • "+(labFormulaBatch*(100-labFormulaTotal)/100).toFixed(3)+" "+labFormulaBatchUnit:labFormulaTotal>100?"تجاوز في مجموع النسب.":"النسب تساوي 100%."}</Text><Text style={s.hint}>أساس الحساب: {labFormulaBasis}. في الأساس الحجمي لا تفترض تكافؤ الكتلة والحجم أو تتجاهل الكثافة.</Text></>:null}
+      </Card>
+      <Section>سجل المواد الخام والمعملية</Section>
+      <Text style={s.body}>سجّل المواد المستخدمة في هذا التخصص مع المواصفات ووحدات القياس ومعلومات السلامة. هذا السجل توثيقي ولا يغني عن بطاقة بيانات السلامة SDS أو مواصفات المورد المعتمدة.</Text>
+      <Card>
+        <Field label="اسم المادة" value={labMaterialName} onChange={setLabMaterialName} placeholder="اسم المادة الخام أو المعملية"/>
+        <Field label="المواصفة أو الدرجة" value={labMaterialSpec} onChange={setLabMaterialSpec} placeholder="التركيز، النقاوة، الدرجة الغذائية أو الفنية..."/>
+        <Field label="وحدة القياس" value={labMaterialUnit} onChange={setLabMaterialUnit} placeholder="كجم، لتر، جم، مل..."/>
+        <Field label="الكمية المتاحة (اختياري)" value={labMaterialQuantity} onChange={setLabMaterialQuantity} keyboardType="decimal-pad" placeholder="الكمية الحالية"/>
+        <View style={s.field}><Text style={s.label}>المخاطر واحتياطات السلامة</Text><TextInput value={labMaterialHazard} onChangeText={setLabMaterialHazard} multiline numberOfLines={3} placeholder="راجع SDS: المخاطر، معدات الوقاية، التخزين، الإسعاف والتخلص..." placeholderTextColor={C.muted} textAlignVertical="top" style={[s.input,{minHeight:82}]}/></View>
+        <Btn title="إضافة المادة إلى السجل" onPress={addLabMaterial}/>
+      </Card>
+      {(data.labMaterials||[]).filter(x=>x.discipline===labDiscipline).length===0?<Empty>لا توجد مواد مسجلة لهذا المعمل بعد.</Empty>:(data.labMaterials||[]).filter(x=>x.discipline===labDiscipline).slice().reverse().map(m=><Card key={m.id}>
+        <Text style={s.cardTitle}>{m.name}</Text>
+        <Text style={s.hint}>{m.discipline} • {m.category||"عام"} • {m.date?new Date(m.date).toLocaleDateString("ar"):""}</Text>
+        {m.specification?<Text style={s.body}>المواصفة: {m.specification}</Text>:null}
+        <Text style={s.body}>الوحدة: {m.unit}{m.quantity?" • الكمية: "+m.quantity:""}</Text>
+        <Text style={s.body}>السلامة: {m.hazard}</Text>
+      </Card>)}
+      <Section>سجل الأجهزة والمعدات</Section>
+      <Text style={s.body}>وثّق الأجهزة وأرقامها ومدى القياس وحالة المعايرة. حالة الجهاز المسجلة إدارية فقط، ويجب التحقق الفعلي من المعايرة والصلاحية قبل أي قياس أو تجربة.</Text>
+      <Card>
+        <Field label="اسم الجهاز أو المعدة" value={labEquipmentName} onChange={setLabEquipmentName} placeholder="ميزان، pH meter، فرن تجفيف..."/>
+        <Field label="رقم الجهاز أو الموديل" value={labEquipmentCode} onChange={setLabEquipmentCode} placeholder="رقم الأصل أو الموديل (اختياري)"/>
+        <Field label="مدى القياس أو السعة" value={labEquipmentRange} onChange={setLabEquipmentRange} placeholder="مثال: 0–14 pH أو 0–200°C"/>
+        <Field label="آخر معايرة / تاريخ الاستحقاق" value={labEquipmentCalibration} onChange={setLabEquipmentCalibration} placeholder="التاريخ أو رقم شهادة المعايرة"/>
+        <Text style={s.label}>الحالة المسجلة</Text><View style={s.roleRow}>{["متاح - يحتاج التحقق قبل الاستخدام","معاير وساري حسب السجل","خارج الخدمة","تحت الصيانة"].map(v=><Pressable key={v} onPress={()=>setLabEquipmentStatus(v)} style={[s.roleChip,labEquipmentStatus===v&&s.roleSelected]}><Text style={labEquipmentStatus===v?s.roleSelectedText:s.roleText}>{v}</Text></Pressable>)}</View>
+        <Btn title="إضافة الجهاز إلى السجل" onPress={addLabEquipment}/>
+      </Card>
+      {(data.labEquipment||[]).filter(x=>x.discipline===labDiscipline).length===0?<Empty>لا توجد أجهزة مسجلة لهذا المعمل بعد.</Empty>:(data.labEquipment||[]).filter(x=>x.discipline===labDiscipline).slice().reverse().map(e=><Card key={e.id}>
+        <Text style={s.cardTitle}>{e.name}</Text>
+        <Text style={s.hint}>{e.discipline} • {e.category||"عام"}{e.code?" • "+e.code:""}</Text>
+        {e.range?<Text style={s.body}>المدى / السعة: {e.range}</Text>:null}
+        {e.calibration?<Text style={s.body}>المعايرة: {e.calibration}</Text>:null}
+        <Text style={s.status}>الحالة: {e.status}</Text>
+      </Card>)}
+      <Section>مصادر علمية مفتوحة</Section>
+      {(labDiscipline==="غذائية" ? [
+        ["FAOSTAT","بيانات الزراعة والغذاء والإنتاج والتجارة","https://www.fao.org/faostat/"],
+        ["FAO AGRIS","أبحاث علوم الغذاء والزراعة","https://www.fao.org/agris/agris-ods"],
+        ["USDA FoodData Central","تركيب الأغذية والعناصر الغذائية","https://fdc.nal.usda.gov/api-guide/"],
+        ["WHO Food Safety","مراجع سلامة الغذاء والملوثات","https://www.who.int/teams/nutrition-and-food-safety/databases"]
+      ] : [
+        ["PubChem","معلومات المواد الكيميائية وخصائصها","https://pubchem.ncbi.nlm.nih.gov/"],
+        ["ECHA","معلومات المواد الكيميائية والسلامة التنظيمية","https://echa.europa.eu/information-on-chemicals"],
+        ["NIST Chemistry WebBook","بيانات وخواص كيميائية مرجعية","https://webbook.nist.gov/chemistry/"],
+        ["ILO International Chemical Safety Cards","بطاقات السلامة الكيميائية","https://chemicalsafety.ilo.org/"]
+      ]).map(source=><Card key={source[0]}><Text style={s.cardTitle}>{source[0]}</Text><Text style={s.body}>{source[1]}</Text><Btn title="فتح المصدر" secondary onPress={()=>Linking.openURL(source[2]).catch(()=>Alert.alert("تعذر فتح الرابط","انسخ الرابط وافتحه في المتصفح."))}/></Card>)}
+      <Section>سجل تجارب {labDiscipline==="غذائية"?"الصناعات الغذائية":"الصناعات الكيميائية"}</Section>
+      {(data.labExperiments||[]).filter(x=>!x.discipline||x.discipline===labDiscipline).length===0?<Empty>لا توجد تجارب مسجلة في هذا التخصص.</Empty>:(data.labExperiments||[]).filter(x=>!x.discipline||x.discipline===labDiscipline).slice().reverse().map(x=><Card key={x.id}><Text style={s.cardTitle}>{x.title}</Text><Text style={s.hint}>{x.discipline} • {x.category||"غير مصنف"} • {x.type} • {x.product||"غير محدد"} • {new Date(x.date).toLocaleString("ar")}</Text>{x.objective?<Text style={s.body}>الهدف: {x.objective}</Text>:null}{x.hypothesis?<Text style={s.body}>الفرضية: {x.hypothesis}</Text>:null}{x.equipment?<Text style={s.body}>الأجهزة والمعدات: {x.equipment}</Text>:null}<Text style={s.body}>المدخلات: {x.inputs}</Text>{x.procedure?<Text style={s.body}>خطوات التنفيذ: {x.procedure}</Text>:null}{x.measurements?<Text style={s.body}>القياسات: {x.measurements}</Text>:null}{x.safety?<Text style={s.body}>السلامة: {x.safety}</Text>:null}{x.waste?<Text style={s.body}>المخلفات: {x.waste}</Text>:null}{x.results?<Text style={s.body}>النتائج: {x.results}</Text>:null}{x.guidance?<Text style={s.body}>الخطة الإرشادية المحفوظة: {x.guidance}</Text>:null}{x.evidence?<Btn title="فتح المرجع" secondary onPress={()=>Linking.openURL(x.evidence).catch(()=>Alert.alert("تعذر فتح الرابط","تحقق من الرابط."))}/>:null}<Text style={s.status}>الحالة: {x.status}</Text></Card>)}
+    </>}
   </>;
+
 
   const qualityScreen = <><Section>تسجيل فحص جودة</Section><Text style={s.body}>سجّل فحص المواد الخام أو أثناء التصنيع أو المنتج النهائي، مع قرار القبول أو الرفض وتوثيق العيوب.</Text><Card>
     <Field label="اسم الصنف أو المنتج" value={qcProduct} onChange={setQcProduct} placeholder="مثال: صابون TRUST 350 مل"/>
@@ -1616,10 +1835,9 @@ export default function App() {
     <Section>دليل إدارات معامل جوري</Section>
     <Text style={s.body}>اختر الإدارة لفتح مساحتها التشغيلية ومتابعة أعمالها.</Text>
     <View style={s.departmentGrid}>
-      {DEPARTMENTS.map(([title,icon],index)=><Pressable key={title} style={s.departmentCard} onPress={()=>go(title)}>
+      {DEPARTMENTS.map(([title,icon])=><Pressable key={title} style={s.departmentCard} onPress={()=>go(title)}>
         <View style={s.departmentIcon}><Text style={s.departmentIconText}>{icon}</Text></View>
         <Text style={s.departmentCardTitle}>{title}</Text><Text style={s.departmentCardMeta}>فتح الإدارة</Text>
-        <Text style={s.departmentCardNumber}>{String(index+1).padStart(2,"0")}</Text>
       </Pressable>)}
     </View>
   </>;
@@ -1652,7 +1870,7 @@ export default function App() {
       <Text style={[s.status,{color:storageError?C.red:C.brand}]}>{storageError?"يوجد خطأ في الحفظ المحلي":"حالة التخزين المحلي: متاح"}</Text>
       <Text style={s.body}>يمكنك مشاركة ملف JSON مع ChatGPT لتحليله، ثم لصق JSON الناتج أدناه ودمجه دون استبدال السجلات الحالية.</Text>
       <Btn title="تصدير البيانات إلى ChatGPT (JSON)" onPress={shareBackup}/>
-      <View style={s.field}><Text style={s.label}>استعادة نسخة JSON</Text><TextInput value={backupText} onChangeText={setBackupText} multiline numberOfLines={5} placeholder="الصق محتوى النسخة الاحتياطية هنا" placeholderTextColor="#98A2B3" textAlignVertical="top" style={[s.input,{minHeight:110}]}/></View>
+      <View style={s.field}><Text style={s.label}>استعادة نسخة JSON</Text><TextInput value={backupText} onChangeText={setBackupText} multiline numberOfLines={5} placeholder="الصق محتوى النسخة الاحتياطية هنا" placeholderTextColor={C.muted} textAlignVertical="top" style={[s.input,{minHeight:110}]}/></View>
       <Btn title="دمج بيانات ChatGPT بأمان" onPress={mergeChatGPTData}/>
       <Btn title="استعادة نسخة كاملة (استبدال)" onPress={restoreBackup} secondary/>
     </Card>
@@ -1713,7 +1931,11 @@ export default function App() {
 
   let body=home;
   if(canOpenScreen(screen)) {
-  if(screen==="المبيعات") body=financeScreen("sales","تسجيل المبيعات","سجّل كل عملية بيع، ويمكنك إدخال كمية المنتج.");
+  if(screen==="ملخص الأداء") body=performanceScreen;
+  else if(screen==="المكتبة") body=libraryScreen;
+  else if(screen==="الاتصال بنا") body=contactScreen;
+  else if(screen==="المطور") body=developerScreen;
+  else if(screen==="المبيعات") body=financeScreen("sales","تسجيل المبيعات","سجّل كل عملية بيع، ويمكنك إدخال كمية المنتج.");
   else if(screen==="المصروفات") body=financeScreen("expenses","تسجيل المصروفات","سجّل مصروفات التشغيل والمشتريات.");
   else if(screen==="المخزون") body=stockScreen;
   else if(screen==="المشتريات") body=purchasesScreen;
@@ -1740,19 +1962,19 @@ export default function App() {
 
   return <ReadOnlyContext.Provider value={organizationRole==="viewer"}><SafeAreaView style={s.safe}><StatusBar barStyle={appearance==="dark"?"light-content":"dark-content"} backgroundColor={C.bg}/><ScrollView contentContainerStyle={s.page} showsVerticalScrollIndicator={false}>{header}
     {screen!=="الرئيسية"?<View style={s.topNav}><Pressable onPress={()=>go("الرئيسية")}><Text style={s.back}>‹ الرئيسية</Text></Pressable><Text style={s.screenTitle}>{screen}</Text></View>:null}
-    {body}{!OFFLINE_MODE&&isSupabaseConfigured&&authSession?<Pressable onPress={signOut}><Text style={s.delete}>تسجيل الخروج من الحساب السحابي</Text></Pressable>:null}<Text style={s.footer}>جوري • نظام الإدارة الذكية • إصدار أولي</Text>
-  </ScrollView><View style={s.bottom}>{[["الرئيسية","⌂"],["المبيعات","＋"],["المخزون","▦"],["جهات الاتصال","☷"],["الإعدادات","⚙"]].filter(x=>canOpenScreen(x[0])).map(x=><Pressable key={x[0]} onPress={()=>go(x[0])} style={s.tab}><Text style={[s.tabIcon,screen===x[0]&&s.tabOn]}>{x[1]}</Text><Text style={[s.tabText,screen===x[0]&&s.tabOn]}>{x[0]}</Text></Pressable>)}</View></SafeAreaView></ReadOnlyContext.Provider>;
+    {body}{screen!=="الرئيسية"&&!OFFLINE_MODE&&isSupabaseConfigured&&authSession?<Pressable onPress={signOut}><Text style={s.delete}>تسجيل الخروج من الحساب السحابي</Text></Pressable>:null}{screen!=="الرئيسية"?<Text style={s.footer}>جوري • نظام الإدارة الذكية • إصدار أولي</Text>:null}
+  </ScrollView>{screen!=="الرئيسية"?<View style={s.bottom}>{[["الرئيسية","⌂"],["المبيعات","＋"],["المخزون","▦"],["جهات الاتصال","☷"],["الإعدادات","⚙"]].filter(x=>canOpenScreen(x[0])).map(x=><Pressable key={x[0]} onPress={()=>go(x[0])} style={s.tab}><Text style={[s.tabIcon,screen===x[0]&&s.tabOn]}>{x[1]}</Text><Text style={[s.tabText,screen===x[0]&&s.tabOn]}>{x[0]}</Text></Pressable>)}</View>:null}</SafeAreaView></ReadOnlyContext.Provider>;
 }
 
 const makeStyles = () => StyleSheet.create({
- safe:{flex:1,backgroundColor:C.bg},page:{padding:17,paddingBottom:30},header:{flexDirection:"row",justifyContent:"space-between",alignItems:"center",marginBottom:18,paddingTop:5},headerIdentity:{alignItems:"flex-end"},brand:{fontSize:32,fontWeight:"900",color:C.brand,letterSpacing:0.3},tagline:{fontSize:11,color:C.muted,marginTop:2},headerMotto:{fontSize:10,color:C.brand,fontWeight:"700",marginTop:5},logo:{width:54,height:54,borderRadius:18,backgroundColor:"#DDEDE4",borderWidth:1,borderColor:"#C9DFD2",alignItems:"center",justifyContent:"center"},logoText:{fontSize:27,color:C.brand,fontWeight:"900"},logoImage:{width:44,height:44},
- topNav:{flexDirection:"row",justifyContent:"space-between",alignItems:"center",marginBottom:14,paddingVertical:8},back:{color:C.brand,fontWeight:"700"},screenTitle:{fontSize:15,color:C.ink,fontWeight:"800"},hero:{backgroundColor:"#123B32",borderRadius:23,padding:20,marginBottom:17,overflow:"hidden",borderWidth:1,borderColor:"#285A4B"},heroTopLine:{flexDirection:"row",justifyContent:"space-between",alignItems:"center",marginBottom:20},heroEyebrow:{color:"#B9D6C7",fontSize:11,fontWeight:"800"},syncPill:{flexDirection:"row",alignItems:"center",backgroundColor:"#285447",borderRadius:20,paddingHorizontal:10,paddingVertical:6},syncDot:{width:7,height:7,borderRadius:4,backgroundColor:"#8FD2A8",marginRight:6},syncText:{color:"#E2F2E8",fontSize:10,fontWeight:"700"},heroTitle:{color:C.white,fontSize:24,fontWeight:"900",textAlign:"right"},heroSub:{color:"#D5DFEA",textAlign:"right",marginTop:8,fontSize:13},heroCaption:{color:"#C0D8CC",fontSize:11,textAlign:"right",marginTop:18},sectionHeading:{flexDirection:"row",alignItems:"center",justifyContent:"space-between",marginTop:2},dateLabel:{fontSize:10,color:C.muted,marginTop:13},dashboardGrid:{flexDirection:"row",flexWrap:"wrap",justifyContent:"space-between",marginBottom:5},dashboardMetric:{width:"48.5%",backgroundColor:C.white,borderRadius:17,borderWidth:1,borderColor:C.line,padding:14,marginBottom:10,minHeight:100,justifyContent:"center"},metricFoot:{fontSize:10,color:C.muted,textAlign:"right",marginTop:6},activityCount:{fontSize:10,color:C.muted,marginTop:13},activityRow:{flexDirection:"row",alignItems:"center",paddingVertical:12,borderBottomWidth:1,borderBottomColor:C.line},activityLast:{borderBottomWidth:0},activityIconWrap:{width:38,height:38,borderRadius:13,backgroundColor:C.pale,alignItems:"center",justifyContent:"center",marginRight:10},activityIcon:{fontSize:18},activityDetails:{flex:1},activityTitle:{fontSize:12,color:C.ink,fontWeight:"800",textAlign:"right"},activityMeta:{fontSize:10,color:C.muted,textAlign:"right",marginTop:4},activityAmount:{fontSize:11,color:C.brand,fontWeight:"900",marginLeft:8},trustHeading:{flexDirection:"row",alignItems:"center",gap:10},trustIcon:{fontSize:26},trustStats:{flexDirection:"row",alignItems:"center",justifyContent:"space-between",marginVertical:14},trustStatus:{color:C.brand,backgroundColor:C.pale,borderRadius:20,overflow:"hidden",paddingHorizontal:10,paddingVertical:6,fontSize:10,fontWeight:"800"},disclaimer:{fontSize:9,color:C.muted,textAlign:"center",marginTop:2,marginBottom:8},
+ safe:{flex:1,backgroundColor:C.bg},page:{padding:17,paddingBottom:30},header:{flexDirection:"row",justifyContent:"space-between",alignItems:"center",marginBottom:18,paddingTop:5},headerIdentity:{alignItems:"flex-end"},brand:{fontSize:32,fontWeight:"900",color:C.brand,letterSpacing:0.3},tagline:{fontSize:11,color:C.muted,marginTop:2},headerMotto:{fontSize:10,color:C.brand,fontWeight:"700",marginTop:5},logo:{width:54,height:54,borderRadius:18,backgroundColor:C.logoBg,borderWidth:1,borderColor:C.logoBorder,alignItems:"center",justifyContent:"center"},logoText:{fontSize:27,color:C.brand,fontWeight:"900"},logoImage:{width:44,height:44},homeHeader:{justifyContent:"center",minHeight:104,marginBottom:22,position:"relative"},homeHeaderIdentity:{alignItems:"center",width:"100%"},homeTagline:{fontSize:14,color:C.ink,fontWeight:"800",marginTop:1},homeLogo:{position:"absolute",left:0,top:23,width:48,height:48,borderRadius:16,backgroundColor:C.logoBg,borderWidth:1,borderColor:C.logoBorder,alignItems:"center",justifyContent:"center"},homeGrid:{flexDirection:"row",flexWrap:"wrap",justifyContent:"space-between",marginTop:5},homeTile:{width:"48.5%",minHeight:142,backgroundColor:C.white,borderRadius:20,borderWidth:1,borderColor:C.line,padding:15,marginBottom:12,justifyContent:"space-between",elevation:2},homeTileTop:{flexDirection:"row",justifyContent:"space-between",alignItems:"center"},homeTileNumber:{fontSize:12,color:C.muted,fontWeight:"800"},homeTileIcon:{width:62,height:62,borderRadius:19,backgroundColor:C.pale,alignItems:"center",justifyContent:"center"},homeTileIconText:{fontSize:35},homeTileTitle:{fontSize:16,color:C.ink,fontWeight:"900",textAlign:"right",marginTop:13},homeTileSubtitle:{fontSize:10,color:C.muted,textAlign:"right",marginTop:4},developerIdentity:{alignItems:"center",paddingVertical:12},developerAvatar:{width:76,height:76,borderRadius:25,backgroundColor:C.pale,alignItems:"center",justifyContent:"center",marginBottom:12},developerAvatarText:{fontSize:34,color:C.brand,fontWeight:"900"},developerName:{fontSize:17,color:C.ink,fontWeight:"900"},developerRole:{fontSize:11,color:C.muted,textAlign:"center",marginTop:7},
+ topNav:{flexDirection:"row",justifyContent:"space-between",alignItems:"center",marginBottom:14,paddingVertical:8},back:{color:C.brand,fontWeight:"700"},screenTitle:{fontSize:15,color:C.ink,fontWeight:"800"},hero:{backgroundColor:C.hero,borderRadius:23,padding:20,marginBottom:17,overflow:"hidden",borderWidth:1,borderColor:C.heroBorder},heroTopLine:{flexDirection:"row",justifyContent:"space-between",alignItems:"center",marginBottom:20},heroEyebrow:{color:C.heroEyebrow,fontSize:11,fontWeight:"800"},syncPill:{flexDirection:"row",alignItems:"center",backgroundColor:C.syncPill,borderRadius:20,paddingHorizontal:10,paddingVertical:6},syncDot:{width:7,height:7,borderRadius:4,backgroundColor:C.syncDot,marginRight:6},syncText:{color:C.syncText,fontSize:10,fontWeight:"700"},heroTitle:{color:C.heroText,fontSize:24,fontWeight:"900",textAlign:"right"},heroSub:{color:C.heroSub,textAlign:"right",marginTop:8,fontSize:13},heroCaption:{color:C.heroCaption,fontSize:11,textAlign:"right",marginTop:18},sectionHeading:{flexDirection:"row",alignItems:"center",justifyContent:"space-between",marginTop:2},dateLabel:{fontSize:10,color:C.muted,marginTop:13},dashboardGrid:{flexDirection:"row",flexWrap:"wrap",justifyContent:"space-between",marginBottom:5},dashboardMetric:{width:"48.5%",backgroundColor:C.white,borderRadius:17,borderWidth:1,borderColor:C.line,padding:14,marginBottom:10,minHeight:100,justifyContent:"center"},metricFoot:{fontSize:10,color:C.muted,textAlign:"right",marginTop:6},activityCount:{fontSize:10,color:C.muted,marginTop:13},activityRow:{flexDirection:"row",alignItems:"center",paddingVertical:12,borderBottomWidth:1,borderBottomColor:C.line},activityLast:{borderBottomWidth:0},activityIconWrap:{width:38,height:38,borderRadius:13,backgroundColor:C.pale,alignItems:"center",justifyContent:"center",marginRight:10},activityIcon:{fontSize:18},activityDetails:{flex:1},activityTitle:{fontSize:12,color:C.ink,fontWeight:"800",textAlign:"right"},activityMeta:{fontSize:10,color:C.muted,textAlign:"right",marginTop:4},activityAmount:{fontSize:11,color:C.brand,fontWeight:"900",marginLeft:8},trustHeading:{flexDirection:"row",alignItems:"center",gap:10},trustIcon:{fontSize:26},trustStats:{flexDirection:"row",alignItems:"center",justifyContent:"space-between",marginVertical:14},trustStatus:{color:C.brand,backgroundColor:C.pale,borderRadius:20,overflow:"hidden",paddingHorizontal:10,paddingVertical:6,fontSize:10,fontWeight:"800"},disclaimer:{fontSize:9,color:C.muted,textAlign:"center",marginTop:2,marginBottom:8},
  section:{fontSize:16,color:C.ink,fontWeight:"900",textAlign:"right",marginTop:13,marginBottom:10},metrics:{flexDirection:"row",gap:9,marginBottom:9},card:{backgroundColor:C.white,borderWidth:1,borderColor:C.line,borderRadius:18,padding:16,marginBottom:11},metricLabel:{color:C.muted,fontSize:11,textAlign:"right"},metricValue:{fontSize:17,color:C.ink,fontWeight:"800",textAlign:"right",marginTop:8},bigValue:{fontSize:25,fontWeight:"900",textAlign:"right",marginTop:7},hint:{fontSize:10,color:C.muted,textAlign:"right",marginTop:6,lineHeight:16},cardTitle:{fontSize:14,fontWeight:"800",color:C.ink,textAlign:"right"},body:{fontSize:12,color:C.muted,textAlign:"right",lineHeight:20,marginTop:7},status:{color:C.brand,fontSize:11,fontWeight:"800",textAlign:"right",marginTop:9},
  quickGrid:{flexDirection:"row",flexWrap:"wrap",gap:9,marginBottom:6},
- departmentGrid:{flexDirection:"row",flexWrap:"wrap",justifyContent:"space-between",marginTop:8},departmentCard:{width:"48.5%",minHeight:132,backgroundColor:C.white,borderWidth:1,borderColor:C.line,borderRadius:18,padding:13,marginBottom:10,alignItems:"flex-end",justifyContent:"space-between",overflow:"hidden"},departmentIcon:{width:42,height:42,borderRadius:14,backgroundColor:C.pale,alignItems:"center",justifyContent:"center",alignSelf:"flex-end"},departmentIconText:{fontSize:22},departmentCardTitle:{fontSize:12,color:C.ink,fontWeight:"900",textAlign:"right",marginTop:9},departmentCardMeta:{fontSize:10,color:C.brand,fontWeight:"700",textAlign:"right",marginTop:4},departmentCardNumber:{position:"absolute",left:11,bottom:9,fontSize:20,color:C.line,fontWeight:"900"},
- themeOptions:{gap:9,marginTop:12},themeOption:{flexDirection:"row",alignItems:"center",gap:11,borderWidth:1,borderColor:C.line,borderRadius:14,padding:10,backgroundColor:C.bg},themeOptionSelected:{borderColor:C.brand,borderWidth:2},themeSwatch:{width:58,height:48,borderRadius:10,borderWidth:1,justifyContent:"center",padding:7,gap:5},themeSwatchBar:{height:7,borderRadius:5,width:"100%"},themeSwatchLine:{height:4,borderRadius:4,width:"65%",opacity:0.7},themeCheck:{fontSize:20,fontWeight:"900"},quick:{width:"48%",backgroundColor:C.white,borderRadius:17,padding:12,borderWidth:1,borderColor:C.line,minHeight:91,justifyContent:"space-between"},quickIconWrap:{width:38,height:38,borderRadius:13,backgroundColor:C.pale,alignItems:"center",justifyContent:"center"},quickIcon:{fontSize:20},quickTitle:{fontSize:11,color:C.ink,fontWeight:"800",textAlign:"right",marginTop:8},quickArrow:{position:"absolute",left:12,bottom:12,fontSize:20,color:"#A2B4AA"},
+ departmentGrid:{flexDirection:"row",flexWrap:"wrap",justifyContent:"space-between",marginTop:8},departmentCard:{width:"48.5%",minHeight:132,backgroundColor:C.white,borderWidth:1,borderColor:C.line,borderRadius:18,padding:13,marginBottom:10,alignItems:"flex-end",justifyContent:"space-between",overflow:"hidden"},departmentIcon:{width:42,height:42,borderRadius:14,backgroundColor:C.pale,alignItems:"center",justifyContent:"center",alignSelf:"flex-end"},departmentIconText:{fontSize:22},departmentCardTitle:{fontSize:12,color:C.ink,fontWeight:"900",textAlign:"right",marginTop:9},departmentCardMeta:{fontSize:10,color:C.brand,fontWeight:"700",textAlign:"right",marginTop:4},libraryCard:{width:"48%",backgroundColor:C.white,borderRadius:17,padding:13,borderWidth:1,borderColor:C.line,minHeight:150,justifyContent:"flex-start"},libraryIcon:{fontSize:28,marginBottom:9},libraryEmpty:{fontSize:10,color:C.muted,textAlign:"right",marginTop:12},contactIcon:{width:64,height:64,borderRadius:20,backgroundColor:C.pale,alignSelf:"center",alignItems:"center",justifyContent:"center",marginBottom:12},contactIconText:{fontSize:34},contactEmail:{fontSize:15,color:C.brand,fontWeight:"900",textAlign:"center",marginTop:12},departmentCardNumber:{position:"absolute",left:11,bottom:9,fontSize:20,color:C.line,fontWeight:"900"},
+ themeOptions:{gap:9,marginTop:12},themeOption:{flexDirection:"row",alignItems:"center",gap:11,borderWidth:1,borderColor:C.line,borderRadius:14,padding:10,backgroundColor:C.bg},themeOptionSelected:{borderColor:C.brand,borderWidth:2},themeSwatch:{width:58,height:48,borderRadius:10,borderWidth:1,justifyContent:"center",padding:7,gap:5},themeSwatchBar:{height:7,borderRadius:5,width:"100%"},themeSwatchLine:{height:4,borderRadius:4,width:"65%",opacity:0.7},themeCheck:{fontSize:20,fontWeight:"900"},quick:{width:"48%",backgroundColor:C.white,borderRadius:17,padding:12,borderWidth:1,borderColor:C.line,minHeight:91,justifyContent:"space-between"},quickIconWrap:{width:38,height:38,borderRadius:13,backgroundColor:C.pale,alignItems:"center",justifyContent:"center"},quickIcon:{fontSize:20},quickTitle:{fontSize:11,color:C.ink,fontWeight:"800",textAlign:"right",marginTop:8},quickArrow:{position:"absolute",left:12,bottom:12,fontSize:20,color:C.arrow},
  department:{flexDirection:"row",alignItems:"center",backgroundColor:C.white,borderRadius:12,borderWidth:1,borderColor:C.line,padding:12,marginBottom:7},deptIcon:{fontSize:18,marginRight:8},deptName:{flex:1,textAlign:"right",color:C.ink,fontWeight:"700",fontSize:12},chevron:{fontSize:22,color:C.muted,marginLeft:8},
- field:{marginBottom:12},label:{fontSize:11,color:C.ink,fontWeight:"700",textAlign:"right",marginBottom:6},input:{backgroundColor:"#F7FAF8",borderWidth:1,borderColor:"#DCE7E0",borderRadius:12,paddingHorizontal:13,paddingVertical:12,textAlign:"right",fontSize:13,color:C.ink},btn:{backgroundColor:C.brand,padding:14,borderRadius:13,alignItems:"center",marginTop:5},btnText:{color:C.white,fontWeight:"800",fontSize:13},btnSecondary:{backgroundColor:C.pale,borderWidth:1,borderColor:"#D4E6DA"},btnSecondaryText:{color:C.brand},
+ field:{marginBottom:12},label:{fontSize:11,color:C.ink,fontWeight:"700",textAlign:"right",marginBottom:6},input:{backgroundColor:C.inputBg,borderWidth:1,borderColor:C.inputLine,borderRadius:12,paddingHorizontal:13,paddingVertical:12,textAlign:"right",fontSize:13,color:C.ink},btn:{backgroundColor:C.brand,padding:14,borderRadius:13,alignItems:"center",marginTop:5},btnText:{color:C.onBrand,fontWeight:"800",fontSize:13},btnSecondary:{backgroundColor:C.pale,borderWidth:1,borderColor:C.softBorder},btnSecondaryText:{color:C.brand},
  row:{flexDirection:"row",justifyContent:"space-between",alignItems:"center"},amount:{fontSize:13,color:C.brand,fontWeight:"900"},delete:{color:C.red,fontSize:11,textAlign:"right",marginTop:8},empty:{color:C.muted,textAlign:"center",padding:18,fontSize:12},
  roleRow:{flexDirection:"row",justifyContent:"space-between",marginBottom:13,marginTop:7},roleChip:{paddingVertical:8,paddingHorizontal:12,borderRadius:20,backgroundColor:C.bg,borderWidth:1,borderColor:C.line},roleSelected:{backgroundColor:C.pale,borderColor:C.brand},roleText:{fontSize:11,color:C.muted},roleSelectedText:{fontSize:11,color:C.brand,fontWeight:"800"},
  footer:{fontSize:10,color:C.muted,textAlign:"center",marginTop:20},bottom:{flexDirection:"row",justifyContent:"space-around",backgroundColor:C.white,borderTopWidth:1,borderTopColor:C.line,paddingVertical:11,paddingHorizontal:4,elevation:12},tab:{alignItems:"center",gap:4,minWidth:52},tabIcon:{fontSize:18,color:C.muted},tabText:{fontSize:9,color:C.muted,fontWeight:"600"},tabOn:{color:C.brand,fontWeight:"900"},loading:{textAlign:"center",color:C.muted,marginTop:12}
