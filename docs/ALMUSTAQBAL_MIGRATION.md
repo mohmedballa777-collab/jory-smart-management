@@ -20,7 +20,7 @@ The Expo client now routes business snapshot reads and writes through `jory-data
 - Supabase remains in place for sign-in, session refresh, organization creation, and membership discovery. This is intentional during the transition.
 - The client retains local AsyncStorage backups and checks the D1 revision before writing.
 
-The mobile-client integration is committed on the migration branch, but authenticated device-level read/write and conflict tests have **not yet been run**. The API hostname could not be smoke-tested from the connected execution environment because outbound requests were blocked there. Keep this PR in draft and keep Supabase enabled until a real signed-in device confirms the bridge works. Do not declare production cutover complete yet.
+The mobile-client integration is committed on the migration branch. Public API smoke tests now pass: `GET /health` returns HTTP 200 with the expected service/database identity, and an unauthenticated organization-data request is rejected with HTTP 401. Authenticated device-level read/write and revision-conflict tests have **not yet been run**. Keep this PR in draft and keep Supabase enabled until a real signed-in device confirms the bridge works. Do not declare production cutover complete yet.
 
 ## CORS
 
