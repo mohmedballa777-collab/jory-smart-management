@@ -1253,6 +1253,7 @@ export default function App() {
 
   const canManageOrganization = OFFLINE_MODE || !isSupabaseConfigured || ["owner","admin"].includes(organizationRole);
   const canOpenScreen = value => {
+    if(value==="الإعدادات" || value==="الإدارات" || DEPARTMENTS.some(([name])=>name===value)) return true;
     if(canManageOrganization || organizationRole==="viewer") return true;
     if(organizationRole==="supervisor") return ["الرئيسية","الإدارات","المبيعات","المخزون","الإنتاج"].includes(value);
     if(organizationRole==="employee") return ["الرئيسية","الإدارات","المبيعات"].includes(value);
@@ -1740,7 +1741,7 @@ export default function App() {
   return <ReadOnlyContext.Provider value={organizationRole==="viewer"}><SafeAreaView style={s.safe}><StatusBar barStyle={appearance==="dark"?"light-content":"dark-content"} backgroundColor={C.bg}/><ScrollView contentContainerStyle={s.page} showsVerticalScrollIndicator={false}>{header}
     {screen!=="الرئيسية"?<View style={s.topNav}><Pressable onPress={()=>go("الرئيسية")}><Text style={s.back}>‹ الرئيسية</Text></Pressable><Text style={s.screenTitle}>{screen}</Text></View>:null}
     {body}{!OFFLINE_MODE&&isSupabaseConfigured&&authSession?<Pressable onPress={signOut}><Text style={s.delete}>تسجيل الخروج من الحساب السحابي</Text></Pressable>:null}<Text style={s.footer}>جوري • نظام الإدارة الذكية • إصدار أولي</Text>
-  </ScrollView><View style={s.bottom}>{[["الرئيسية","⌂"],["المبيعات","＋"],["المخزون","▦"],["جهات الاتصال","☷"],["الإعدادات","⚙"]].filter(x=>canOpenScreen(x[0])&&(x[0]!=="الإعدادات"||canManageOrganization)).map(x=><Pressable key={x[0]} onPress={()=>go(x[0])} style={s.tab}><Text style={[s.tabIcon,screen===x[0]&&s.tabOn]}>{x[1]}</Text><Text style={[s.tabText,screen===x[0]&&s.tabOn]}>{x[0]}</Text></Pressable>)}</View></SafeAreaView></ReadOnlyContext.Provider>;
+  </ScrollView><View style={s.bottom}>{[["الرئيسية","⌂"],["المبيعات","＋"],["المخزون","▦"],["جهات الاتصال","☷"],["الإعدادات","⚙"]].filter(x=>canOpenScreen(x[0])).map(x=><Pressable key={x[0]} onPress={()=>go(x[0])} style={s.tab}><Text style={[s.tabIcon,screen===x[0]&&s.tabOn]}>{x[1]}</Text><Text style={[s.tabText,screen===x[0]&&s.tabOn]}>{x[0]}</Text></Pressable>)}</View></SafeAreaView></ReadOnlyContext.Provider>;
 }
 
 const makeStyles = () => StyleSheet.create({
