@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
-  SafeAreaView, ScrollView, View, Text, TextInput, StyleSheet,
+  SafeAreaView, ScrollView, View, Text, TextInput, StyleSheet, Image,
   Pressable, Alert, StatusBar, ActivityIndicator, Share, AppState, Linking
 } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -1626,7 +1626,7 @@ export default function App() {
             <Pressable accessibilityLabel="الإشعارات" style={s.homeHeaderButton} onPress={()=>Alert.alert("الإشعارات","لا توجد إشعارات جديدة حالياً.")}>
               <Text style={s.homeHeaderButtonText}>🔔</Text>
             </Pressable>
-            <View style={s.homeLogo}><Text style={s.homeLogoText}>ج</Text></View>
+            <Image source={require("./assets/jory-logo.jpg")} style={s.homeLogoImage} resizeMode="contain"/>
             <Pressable accessibilityLabel="القائمة" style={s.homeHeaderButton} onPress={()=>go("الإعدادات")}>
               <Text style={s.homeHeaderButtonText}>☰</Text>
             </Pressable>
@@ -1688,6 +1688,7 @@ const s=StyleSheet.create({
  homeHeaderButtonText:{color:"#F4F1EA",fontSize:23,fontWeight:"700"},
  homeLogo:{width:38,height:38,borderRadius:11,borderWidth:1,borderColor:"#E8B04A",alignItems:"center",justifyContent:"center",marginTop:35},
  homeLogoText:{fontSize:21,fontWeight:"900",color:"#E8B04A"},
+ homeLogoImage:{width:46,height:46,marginTop:31,borderRadius:8},
  homeAppName:{fontSize:13,fontWeight:"800",color:"#F4F1EA",marginTop:3},
  homeWelcome:{fontSize:19,fontWeight:"900",color:"#F4F1EA",marginTop:3},
  homePhrase:{fontSize:11,fontWeight:"500",color:"#A9B4AE",marginTop:2,textAlign:"center"},
