@@ -1044,7 +1044,7 @@ export default function App() {
       ]
     };
     const steps = guidanceByType[labType] || guidanceByType["تطوير تركيبة"];
-    const inputLines = labInputs.split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean);
+    const inputLines = labInputs.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
     const lines = [
       "خطة إرشادية محلية — ليست تحليلاً ذكياً متصلاً بالإنترنت",
       "التجربة: " + labTitle.trim(),
@@ -1061,7 +1061,7 @@ export default function App() {
       "التوثيق المطلوب: التاريخ، منفذ التجربة، رقم العينة/التشغيلة، الأجهزة ومعايرتها، الظروف، النتائج الخام، الانحرافات، والاستنتاج.",
       "حدود الأداة: هذه قائمة تحقق إرشادية ثابتة تعمل دون اتصال أو تكلفة خدمة. لا تستبدل بروتوكولاً معتمداً أو مراجعة مهندس/مختص أو اختباراً فعلياً."
     ];
-    setLabGuidance(lines.join("\\n"));
+    setLabGuidance(lines.join("\n"));
   };
 
   const addLabExperiment = async () => {
