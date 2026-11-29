@@ -1040,7 +1040,7 @@ export default function App() {
   const header = <View style={s.header}><View><Text style={s.brand}>جــوري</Text><Text style={s.tagline}>معامل جوري للصناعات المتعددة</Text></View><View style={s.logo}><Text style={s.logoText}>ج</Text></View></View>;
 
   const home = <>
-    <View style={s.hero}><Text style={s.heroTitle}>لوحة الإدارة الذكية</Text><Text style={s.heroSub}>مركز متابعة أعمال جوري</Text><Text style={s.heroCaption}>وضع محلي • تُحفظ البيانات على هذا الجهاز</Text></View>
+    <View style={s.hero}><Text style={s.heroTitle}>لوحة الإدارة الذكية</Text><Text style={s.heroSub}>مركز متابعة أعمال جوري</Text><Text style={s.heroCaption}>{authSession && organizationId ? "حساب سحابي مرتبط • الحفظ المحلي أولاً" : "وضع محلي • تُحفظ البيانات على هذا الجهاز"}</Text></View>
     <Section>المؤشرات المالية</Section>
     <View style={s.metrics}>
       <Card><Text style={s.metricLabel}>إجمالي المبيعات</Text><Text style={s.metricValue}>{money(totals.sales)}</Text></Card>
