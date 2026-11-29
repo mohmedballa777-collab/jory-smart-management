@@ -1397,7 +1397,7 @@ export default function App() {
         <Text style={s.cardTitle}>حساب: {m.user_id.slice(0,8)}…{m.user_id.slice(-4)}</Text>
         <Text style={s.hint}>الدور: {m.role} • عدد الصلاحيات الإضافية: {Array.isArray(m.permissions)?m.permissions.length:0}</Text>
         <Text style={s.hint}>تاريخ العضوية: {m.created_at?new Date(m.created_at).toLocaleDateString("ar"):"غير متاح"}</Text>
-        {m.role==="owner" ? <Text style={s.status}>عضوية المالك محمية ولا يمكن تغييرها أو إزالتها من هنا.</Text> : <>
+        {m.role==="owner" ? <Text style={s.status}>عضوية المالك محمية ولا يمكن تغييرها أو إزالتها من هنا.</Text> : m.role==="admin" && organizationRole!=="owner" ? <Text style={s.status}>إدارة المدير الإداري متاحة للمالك فقط.</Text> : <>
           <Text style={s.label}>تغيير الدور</Text>
           <View style={s.roleRow}>{(organizationRole==="owner"?[{v:"admin",t:"مدير إداري"},{v:"supervisor",t:"مشرف"},{v:"employee",t:"موظف"},{v:"viewer",t:"مشاهدة"}]:[{v:"supervisor",t:"مشرف"},{v:"employee",t:"موظف"},{v:"viewer",t:"مشاهدة"}]).map(x=><Pressable key={x.v} disabled={memberActionBusyId===m.user_id||m.role===x.v} onPress={()=>manageCloudMember(m.user_id,"set_role",x.v)} style={[s.roleChip,m.role===x.v&&s.roleSelected]}><Text style={m.role===x.v?s.roleSelectedText:s.roleText}>{x.t}</Text></Pressable>)}</View>
           <Btn title={memberActionBusyId===m.user_id?"جارٍ التنفيذ...":"إزالة العضوية"} onPress={()=>confirmRemoveCloudMember(m.user_id)} disabled={memberActionBusyId===m.user_id} secondary/>
