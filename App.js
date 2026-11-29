@@ -1071,7 +1071,7 @@ export default function App() {
     const record={id:"lab-"+Date.now(),title:labTitle.trim(),type:labType,product:labProduct.trim(),inputs:labInputs.trim(),results:labResults.trim(),evidence:labEvidence.trim(),guidance:labGuidance,status:"مسودة",date:stamp()};
     await persist({...data,labExperiments:[...(data.labExperiments||[]),record]});
     setLabTitle("");setLabProduct("");setLabInputs("");setLabResults("");setLabEvidence("");setLabGuidance("");
-    Alert.alert("تم حفظ التجربة","حُفظ سجل المعمل الافتراضي محلياً، وستتبعه المزامنة السحابية بعد تأسيسها.");
+    Alert.alert("تم حفظ التجربة","حُفظ سجل المعمل الافتراضي على الجهاز. إذا كانت المزامنة السحابية مهيأة فسيتم رفعه تلقائياً عند توفر الاتصال؛ وإلا يمكنك تأسيسها من إدارة السحابة.");
   };
 
   const addQualityCheck = async () => {
