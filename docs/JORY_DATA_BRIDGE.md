@@ -28,7 +28,7 @@ RLS is enabled on every new operational table. Organization members can read; ow
 - `GET ?organization_id=<uuid>&resource=all&limit=200`
 - `POST` with `{"action":"stage_import","organization_id":"<uuid>","source":"chatgpt","payload":{...}}`
 
-The request must include a valid Supabase user access token in `Authorization: Bearer ...` and a publishable project key in `apikey`. RLS is enforced by the caller's authenticated session. Do not put a secret/service-role key in a client or ChatGPT prompt.
+The request must include a valid Supabase user access token in `Authorization: Bearer ...` and a publishable project key in `apikey`. The function explicitly validates the access token and passes it to `auth.getUser(token)`; RLS is enforced by the caller's authenticated session. `resource=all` also includes the legacy `business_snapshot` from `jory_business_data`. Do not put a secret/service-role key in a client or ChatGPT prompt.
 
 ## ChatGPT exchange
 
