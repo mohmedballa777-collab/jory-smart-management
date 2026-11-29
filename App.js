@@ -464,12 +464,12 @@ export default function App() {
   const persist = async next => {
     if(organizationId && organizationRole==="viewer") {
       Alert.alert("صلاحية مشاهدة فقط","حساب المشاهدة يستطيع الاطلاع على البيانات دون تعديلها.");
-      return false;
+      throw new Error("حساب المشاهدة لا يملك صلاحية التعديل.");
     }
     if(organizationId && ["supervisor","employee"].includes(organizationRole)) {
       if(!operationalReady || !Number.isSafeInteger(Number(operationalRevision))) {
         Alert.alert("البيانات غير جاهزة",operationalError||"انتظر تحميل بيانات المؤسسة من السحابة قبل التسجيل.");
-        return false;
+        throw new Error(operationalError||"بيانات المؤسسة غير جاهزة للحفظ.");
       }
       try {
         const {data:result,error}=await supabase.functions.invoke("jory-save-operational-data",{
@@ -490,7 +490,7 @@ export default function App() {
     }
     if(organizationId && !["owner","admin"].includes(organizationRole)) {
       Alert.alert("صلاحية غير كافية","هذا الحساب لا يملك صلاحية تعديل البيانات.");
-      return false;
+      throw new Error("هذا الحساب لا يملك صلاحية تعديل البيانات.");
     }
     setData(next);
     dataRef.current=next;
