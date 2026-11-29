@@ -1243,8 +1243,8 @@ export default function App() {
   const canManageOrganization = OFFLINE_MODE || !isSupabaseConfigured || ["owner","admin"].includes(organizationRole);
   const canOpenScreen = value => {
     if(canManageOrganization || organizationRole==="viewer") return true;
-    if(organizationRole==="supervisor") return ["الرئيسية","المبيعات","المخزون","الإنتاج"].includes(value);
-    if(organizationRole==="employee") return ["الرئيسية","المبيعات"].includes(value);
+    if(organizationRole==="supervisor") return ["الرئيسية","الإدارات","المبيعات","المخزون","الإنتاج"].includes(value);
+    if(organizationRole==="employee") return ["الرئيسية","الإدارات","المبيعات"].includes(value);
     return false;
   };
   const go = value => {
@@ -1252,7 +1252,7 @@ export default function App() {
       Alert.alert("صلاحية غير كافية",organizationRole==="employee"?"حساب الموظف مخصص لتسجيل المبيعات فقط.":"صلاحية المشرف مخصصة لإدارة المبيعات والمخزون والإنتاج.");
       return;
     }
-    if(["المستخدمون","الإعدادات"].includes(value) && !canManageOrganization) {
+    if(value==="المستخدمون" && !canManageOrganization) {
       Alert.alert("صلاحية غير كافية","إدارة المستخدمين وإعدادات المؤسسة متاحة لمالك المؤسسة أو المدير الإداري فقط.");
       return;
     }
@@ -1627,6 +1627,7 @@ export default function App() {
       </Pressable>)}</View>
       <Text style={s.status}>المظهر الحالي: {appearance==="green"?"الأخضر المؤسسي":appearance==="blue"?"الأزرق الهادئ":"الوضع الداكن"}</Text>
     </Card>
+    {canManageOrganization ? <>
     <Section>الإعدادات وحالة البيانات</Section>
     {legacyLocalAvailable?<Card>
       <Text style={s.cardTitle}>بيانات محلية من النسخة السابقة</Text>
@@ -1659,6 +1660,7 @@ export default function App() {
       <Text style={s.cardTitle}>النسخة الحالية</Text>
       <Text style={s.body}>تظل البيانات المحلية محفوظة عند انقطاع الإنترنت. لا تستخدم بيانات تشغيل حقيقية على أجهزة متعددة قبل اختبار المزامنة بحسابات المؤسسة وصلاحياتها.</Text>
     </Card>
+    </> : <Text style={s.hint}>إعدادات المؤسسة والنسخ الاحتياطي متاحة للمالك والمدير الإداري فقط.</Text>}
   </>;
 
   const deptScreen = <Card><Text style={s.cardTitle}>{screen}</Text><Text style={s.body}>تم إنشاء مدخل لهذا القسم ضمن الهيكل الإداري لجوري. وظائفه التفصيلية ستُبنى على مراحل، مع ربطها بقاعدة البيانات والصلاحيات.</Text></Card>;
@@ -1718,7 +1720,7 @@ export default function App() {
   else if(screen==="المساعد الذكي") body=<Card><Text style={s.cardTitle}>مساعد جوري الذكي</Text><Text style={s.body}>واجهة المساعد ستُربط بخدمة ذكاء اصطناعي لاحقاً. لا يوجد اتصال ذكاء اصطناعي مفعّل في هذه النسخة.</Text></Card>;
 
   }
-  if(["المستخدمون","الإعدادات"].includes(screen) && !canManageOrganization) body=<Card><Text style={s.cardTitle}>صلاحية غير كافية</Text><Text style={s.body}>هذه الشاشة متاحة لمالك المؤسسة أو المدير الإداري فقط.</Text><Btn title="العودة للرئيسية" onPress={()=>go("الرئيسية")}/></Card>;
+  if(screen==="المستخدمون" && !canManageOrganization) body=<Card><Text style={s.cardTitle}>صلاحية غير كافية</Text><Text style={s.body}>هذه الشاشة متاحة لمالك المؤسسة أو المدير الإداري فقط.</Text><Btn title="العودة للرئيسية" onPress={()=>go("الرئيسية")}/></Card>;
 
   return <ReadOnlyContext.Provider value={organizationRole==="viewer"}><SafeAreaView style={s.safe}><StatusBar barStyle={appearance==="dark"?"light-content":"dark-content"} backgroundColor={C.bg}/><ScrollView contentContainerStyle={s.page} showsVerticalScrollIndicator={false}>{header}
     {screen!=="الرئيسية"?<View style={s.topNav}><Pressable onPress={()=>go("الرئيسية")}><Text style={s.back}>‹ الرئيسية</Text></Pressable><Text style={s.screenTitle}>{screen}</Text></View>:null}
