@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
-  SafeAreaView, ScrollView, View, Text, TextInput, StyleSheet,
+  SafeAreaView, ScrollView, View, Text, TextInput, StyleSheet, Image,
   Pressable, Alert, StatusBar, ActivityIndicator, Share, AppState, Linking
 } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -36,6 +36,11 @@ function Empty({children="لا توجد بيانات مسجلة بعد."}) { ret
 export default function App() {
   const [data,setData] = useState(INITIAL);
   const [screen,setScreen] = useState("الرئيسية");
+  const [homeClock,setHomeClock] = useState(new Date());
+  useEffect(() => {
+    const timer = setInterval(() => setHomeClock(new Date()), 1000);
+    return () => clearInterval(timer);
+  }, []);
   const [loading,setLoading] = useState(true);
   const [loadedStorageKey,setLoadedStorageKey] = useState("");
   const [storageError,setStorageError] = useState(false);
@@ -1238,31 +1243,7 @@ export default function App() {
   };
   const header = <View style={s.header}><View><Text style={s.brand}>جــوري</Text><Text style={s.tagline}>معامل جوري للصناعات المتعددة</Text></View><View style={s.logo}><Text style={s.logoText}>ج</Text></View></View>;
 
-  const home = <>
-    <View style={s.hero}><Text style={s.heroTitle}>لوحة الإدارة الذكية</Text><Text style={s.heroSub}>مركز متابعة أعمال جوري</Text><Text style={s.heroCaption}>{organizationRole==="employee"?"صلاحية الموظف • تسجيل المبيعات فقط":organizationRole==="supervisor"?"صلاحية المشرف • المبيعات والمخزون والإنتاج":organizationRole==="viewer"?"وضع المشاهدة • دون تعديل":"مركز متابعة أعمال جوري"}</Text>{operationalError?<Text style={[s.status,{color:C.red}]}>{operationalError}</Text>:null}{["supervisor","employee","viewer"].includes(organizationRole)&&!operationalReady&&!operationalError?<Text style={s.hint}>جارٍ تحميل بيانات المؤسسة من السحابة...</Text>:null}</View>
-    {canManageOrganization||organizationRole==="viewer" ? <>
-      <Section>المؤشرات المالية</Section>
-      <View style={s.metrics}>
-        <Card><Text style={s.metricLabel}>إجمالي المبيعات</Text><Text style={s.metricValue}>{money(totals.sales)}</Text></Card>
-        <Card><Text style={s.metricLabel}>المصروفات</Text><Text style={s.metricValue}>{money(totals.expenses)}</Text></Card>
-      </View>
-      <Card><Text style={s.metricLabel}>تكلفة البضاعة المباعة المسجلة</Text><Text style={s.metricValue}>{money(totals.cogs)}</Text><Text style={s.hint}>تُحسب عند بيع صنف مخزني له تكلفة شراء مسجلة.</Text></Card>
-      <Card><Text style={s.metricLabel}>الربح الإجمالي التقديري</Text><Text style={s.metricValue}>{money(totals.gross)}</Text><Text style={s.hint}>المبيعات ناقص تكلفة البضاعة المباعة المسجلة.</Text></Card>
-      <Card><Text style={s.metricLabel}>صافي التشغيل التقديري</Text><Text style={[s.bigValue,{color:totals.net>=0?C.brand:C.red}]}>{money(totals.net)}</Text><Text style={s.hint}>الربح الإجمالي ناقص المصروفات المسجلة. لا يشمل الضرائب أو الالتزامات أو التكاليف غير المدخلة.</Text></Card>
-      <Section>ملخص اليوم</Section><View style={s.metrics}><Card><Text style={s.metricLabel}>عدد عمليات البيع</Text><Text style={s.metricValue}>{dailyReport.salesCount}</Text><Text style={s.hint}>{money(dailyReport.sales)}</Text></Card><Card><Text style={s.metricLabel}>عدد المصروفات</Text><Text style={s.metricValue}>{dailyReport.expenseCount}</Text><Text style={s.hint}>{money(dailyReport.expenses)}</Text></Card></View>
-    </> : <>
-      <Section>مؤشرات التشغيل</Section>
-      <View style={s.metrics}><Card><Text style={s.metricLabel}>إجمالي المبيعات</Text><Text style={s.metricValue}>{money(totals.sales)}</Text></Card><Card><Text style={s.metricLabel}>عمليات البيع اليوم</Text><Text style={s.metricValue}>{dailyReport.salesCount}</Text></Card></View>
-      {organizationRole==="supervisor" ? <View style={s.metrics}><Card><Text style={s.metricLabel}>أصناف المخزون</Text><Text style={s.metricValue}>{data.stock.length}</Text></Card><Card><Text style={s.metricLabel}>دفعات الإنتاج</Text><Text style={s.metricValue}>{data.productions.length}</Text></Card></View> : null}
-    </>}
-    <Section>اختصارات التشغيل</Section>
-    <View style={s.quickGrid}>
-      {[[ "تسجيل بيع","المبيعات","🛒"],["تسجيل مصروف","المصروفات","💸"],["إدارة المخزون","المخزون","📦"],["المعمل الافتراضي","المعمل الافتراضي","🔬"],["الإنتاج","الإنتاج","🏭"],["المستخدمون","المستخدمون","👥"],["الجودة","الجودة","🧪"],["التقارير","التقارير","📊"],["العملاء","العملاء","👤"],["الموردون","الموردون","🚚"],["الخزينة","الخزينة","💰"],["متابعة TRUST","متابعة TRUST","🧼"],["الموظفون والرواتب","الموظفون والرواتب","👷"],["أداء الإدارات","أداء الإدارات","📈"]].filter(x=>canOpenScreen(x[1])).map(x=><Pressable key={x[1]} style={s.quick} onPress={()=>go(x[1])}><Text style={s.quickIcon}>{x[2]}</Text><Text style={s.quickTitle}>{x[0]}</Text></Pressable>)}
-    </View>
-    <Section>الإدارات الثماني</Section>
-    {(canManageOrganization?DEPARTMENTS:[]).map(d=><Pressable key={d[0]} style={s.department} onPress={()=>go(d[0])}><Text style={s.deptIcon}>{d[1]}</Text><Text style={s.deptName}>{d[0]}</Text><Text style={s.chevron}>‹</Text></Pressable>)}
-    <Card><Text style={s.cardTitle}>مشروع TRUST للصابون</Text><Text style={s.body}>مرحلة البيع المباشر. سجّل المبيعات والمصروفات يومياً لمتابعة الأداء.</Text><Text style={s.status}>الحالة: تشغيل وبيع</Text></Card>
-  </>;
+  const home = <></>;
 
   const customersScreen = <>
     <Section>إضافة عميل جديد</Section>
@@ -1636,6 +1617,63 @@ export default function App() {
   }
   if(["المستخدمون","الإعدادات"].includes(screen) && !canManageOrganization) body=<Card><Text style={s.cardTitle}>صلاحية غير كافية</Text><Text style={s.body}>هذه الشاشة متاحة لمالك المؤسسة أو المدير الإداري فقط.</Text><Btn title="العودة للرئيسية" onPress={()=>go("الرئيسية")}/></Card>;
 
+  if(screen==="الرئيسية") return <ReadOnlyContext.Provider value={organizationRole==="viewer"}>
+    <SafeAreaView style={s.homeSafe}>
+      <StatusBar barStyle="light-content" backgroundColor="#173F32"/>
+      <View style={s.homeRoot}>
+        <View style={s.homeHeader}>
+          <View style={s.homeTopBar}>
+            <Pressable accessibilityLabel="الإشعارات" style={s.homeHeaderButton} onPress={()=>Alert.alert("الإشعارات","لا توجد إشعارات جديدة حالياً.")}>
+              <Text style={s.homeHeaderButtonText}>🔔</Text>
+            </Pressable>
+            <Image source={require("./assets/jory-logo.jpg")} style={s.homeLogoImage} resizeMode="contain"/>
+            <Pressable accessibilityLabel="القائمة" style={s.homeHeaderButton} onPress={()=>go("الإعدادات")}>
+              <Text style={s.homeHeaderButtonText}>☰</Text>
+            </Pressable>
+          </View>
+          <Text style={s.homeAppName}>جوري – الإدارة الذكية</Text>
+          <Text style={s.homeWelcome}>مرحباً بك في جوري</Text>
+          <Text style={s.homePhrase}>غداً ستشرق الشمس ونحن نحب الصباح كثيراً</Text>
+          <Text style={s.homeClock}>{homeClock.toLocaleTimeString("en-GB",{hour12:false})}</Text>
+        </View>
+        <View style={s.homeDivider}/>
+        <View style={s.homeGrid}>
+          <View style={s.homeGridRow}>
+            <Pressable style={[s.homeTile,{borderColor:"#4FB286"}]} onPress={()=>go("أداء الإدارات")}>
+              <View style={[s.homeTileIcon,{backgroundColor:"#4FB28622"}]}><Text style={{fontSize:27}}>🏢</Text></View>
+              <Text style={s.homeTileLabel}>الإدارات</Text>
+            </Pressable>
+            <Pressable style={[s.homeTile,{borderColor:"#E8B04A"}]} onPress={()=>go("التقارير")}>
+              <View style={[s.homeTileIcon,{backgroundColor:"#E8B04A22"}]}><Text style={{fontSize:27}}>📊</Text></View>
+              <Text style={s.homeTileLabel}>المؤشرات</Text>
+            </Pressable>
+          </View>
+          <View style={s.homeGridRow}>
+            <Pressable style={[s.homeTile,{borderColor:"#5AA9E6"}]} onPress={()=>go("المعمل الافتراضي")}>
+              <View style={[s.homeTileIcon,{backgroundColor:"#5AA9E622"}]}><Text style={{fontSize:27}}>🧪</Text></View>
+              <Text style={s.homeTileLabel}>المعمل</Text>
+            </Pressable>
+            <Pressable style={[s.homeTile,{borderColor:"#B58CE0"}]} onPress={()=>go("المكتبة")}>
+              <View style={[s.homeTileIcon,{backgroundColor:"#B58CE022"}]}><Text style={{fontSize:27}}>📚</Text></View>
+              <Text style={s.homeTileLabel}>المكتبة</Text>
+            </Pressable>
+          </View>
+          <View style={s.homeGridRow}>
+            <Pressable style={[s.homeTile,{borderColor:"#8E9AA3"}]} onPress={()=>go("الإعدادات")}>
+              <View style={[s.homeTileIcon,{backgroundColor:"#8E9AA322"}]}><Text style={{fontSize:27}}>⚙️</Text></View>
+              <Text style={s.homeTileLabel}>الإعدادات</Text>
+            </Pressable>
+            <Pressable style={[s.homeTile,{borderColor:"#E4775B"}]} onPress={()=>go("المطور")}>
+              <View style={[s.homeTileIcon,{backgroundColor:"#E4775B22"}]}><Text style={{fontSize:27}}>⌘</Text></View>
+              <Text style={s.homeTileLabel}>المطور</Text>
+            </Pressable>
+          </View>
+        </View>
+        <View style={s.homeFooter}><Text style={s.homeFooterText}>معامل جوري للصناعات المتعددة · © 2026</Text></View>
+      </View>
+    </SafeAreaView>
+  </ReadOnlyContext.Provider>;
+
   return <ReadOnlyContext.Provider value={organizationRole==="viewer"}><SafeAreaView style={s.safe}><StatusBar barStyle="dark-content" backgroundColor={C.bg}/><ScrollView contentContainerStyle={s.page}>{header}
     <View style={s.topNav}><Pressable onPress={()=>go("الرئيسية")}><Text style={s.back}>‹ الرئيسية</Text></Pressable><Text style={s.screenTitle}>{screen}</Text></View>
     {body}{!OFFLINE_MODE&&isSupabaseConfigured&&authSession?<Pressable onPress={signOut}><Text style={s.delete}>تسجيل الخروج من الحساب السحابي</Text></Pressable>:null}<Text style={s.footer}>جوري • نظام الإدارة الذكية • إصدار أولي</Text>
@@ -1643,6 +1681,26 @@ export default function App() {
 }
 
 const s=StyleSheet.create({
+ homeSafe:{flex:1,backgroundColor:"#101010"},homeRoot:{flex:1,backgroundColor:"#101010",overflow:"hidden"},
+ homeHeader:{flex:3.5,minHeight:0,backgroundColor:"#173F32",alignItems:"center",justifyContent:"center",paddingHorizontal:14,paddingTop:5},
+ homeTopBar:{position:"absolute",top:5,left:10,right:10,height:42,flexDirection:"row",alignItems:"center",justifyContent:"space-between"},
+ homeHeaderButton:{width:40,height:40,borderRadius:20,backgroundColor:"#1F5242",alignItems:"center",justifyContent:"center"},
+ homeHeaderButtonText:{color:"#F4F1EA",fontSize:23,fontWeight:"700"},
+ homeLogo:{width:38,height:38,borderRadius:11,borderWidth:1,borderColor:"#E8B04A",alignItems:"center",justifyContent:"center",marginTop:35},
+ homeLogoText:{fontSize:21,fontWeight:"900",color:"#E8B04A"},
+ homeLogoImage:{width:46,height:46,marginTop:31,borderRadius:8},
+ homeAppName:{fontSize:13,fontWeight:"800",color:"#F4F1EA",marginTop:3},
+ homeWelcome:{fontSize:19,fontWeight:"900",color:"#F4F1EA",marginTop:3},
+ homePhrase:{fontSize:11,fontWeight:"500",color:"#A9B4AE",marginTop:2,textAlign:"center"},
+ homeClock:{fontSize:23,fontWeight:"800",color:"#E8B04A",marginTop:2,fontVariant:["tabular-nums"]},
+ homeDivider:{height:1,backgroundColor:"#E8B04A",opacity:0.7},
+ homeGrid:{flex:6,minHeight:0,paddingHorizontal:13,paddingVertical:10,gap:9},
+ homeGridRow:{flex:1,minHeight:0,flexDirection:"row",gap:9},
+ homeTile:{flex:1,minWidth:0,minHeight:0,borderRadius:15,backgroundColor:"#242424",borderWidth:1,alignItems:"center",justifyContent:"center",gap:6,padding:6},
+ homeTileIcon:{width:48,height:48,borderRadius:24,alignItems:"center",justifyContent:"center"},
+ homeTileLabel:{fontSize:13,fontWeight:"800",color:"#F4F1EA",textAlign:"center"},
+ homeFooter:{height:34,backgroundColor:"#173F32",alignItems:"center",justifyContent:"center"},
+ homeFooterText:{fontSize:10,color:"#A9B4AE",textAlign:"center"},
  safe:{flex:1,backgroundColor:C.bg},page:{padding:17,paddingBottom:30},header:{flexDirection:"row",justifyContent:"space-between",alignItems:"center",marginBottom:16},brand:{fontSize:31,fontWeight:"900",color:C.brand},tagline:{fontSize:11,color:C.muted,marginTop:2},logo:{width:43,height:43,borderRadius:14,backgroundColor:C.pale,alignItems:"center",justifyContent:"center"},logoText:{fontSize:22,color:C.brand,fontWeight:"900"},
  topNav:{flexDirection:"row",justifyContent:"space-between",alignItems:"center",marginBottom:14},back:{color:C.brand,fontWeight:"700"},screenTitle:{fontSize:15,color:C.ink,fontWeight:"800"},hero:{backgroundColor:C.ink,borderRadius:19,padding:19,marginBottom:19},heroTitle:{color:C.white,fontSize:21,fontWeight:"900",textAlign:"right"},heroSub:{color:"#D5DFEA",textAlign:"right",marginTop:7},heroCaption:{color:"#C0CBD8",fontSize:11,textAlign:"right",marginTop:14},
  section:{fontSize:17,color:C.ink,fontWeight:"900",textAlign:"right",marginTop:13,marginBottom:10},metrics:{flexDirection:"row",gap:9,marginBottom:9},card:{backgroundColor:C.white,borderWidth:1,borderColor:C.line,borderRadius:15,padding:14,marginBottom:10},metricLabel:{color:C.muted,fontSize:11,textAlign:"right"},metricValue:{fontSize:17,color:C.ink,fontWeight:"800",textAlign:"right",marginTop:8},bigValue:{fontSize:25,fontWeight:"900",textAlign:"right",marginTop:7},hint:{fontSize:10,color:C.muted,textAlign:"right",marginTop:6,lineHeight:16},cardTitle:{fontSize:14,fontWeight:"800",color:C.ink,textAlign:"right"},body:{fontSize:12,color:C.muted,textAlign:"right",lineHeight:20,marginTop:7},status:{color:C.brand,fontSize:11,fontWeight:"800",textAlign:"right",marginTop:9},
