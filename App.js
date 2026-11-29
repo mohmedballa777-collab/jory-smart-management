@@ -23,8 +23,11 @@ const stamp = () => new Date().toISOString();
 function Field({label,value,onChange,placeholder,keyboardType="default",secureTextEntry=false,autoCapitalize="sentences",autoCorrect=true}) {
   return <View style={s.field}><Text style={s.label}>{label}</Text><TextInput value={value} onChangeText={onChange} placeholder={placeholder||label} placeholderTextColor="#98A2B3" keyboardType={keyboardType} secureTextEntry={secureTextEntry} autoCapitalize={autoCapitalize} autoCorrect={autoCorrect} style={s.input}/></View>;
 }
+const ReadOnlyContext = React.createContext(false);
 function Btn({title,onPress,secondary=false,disabled=false}) {
-  return <Pressable onPress={onPress} disabled={disabled} style={[s.btn,secondary&&s.btnSecondary,disabled&&{opacity:0.5}]}><Text style={[s.btnText,secondary&&s.btnSecondaryText]}>{title}</Text></Pressable>;
+  const readOnly=React.useContext(ReadOnlyContext);
+  const blocked=disabled||readOnly;
+  return <Pressable onPress={onPress} disabled={blocked} style={[s.btn,secondary&&s.btnSecondary,blocked&&{opacity:0.5}]}><Text style={[s.btnText,secondary&&s.btnSecondaryText]}>{title}</Text></Pressable>;
 }
 function Card({children}) { return <View style={s.card}>{children}</View>; }
 function Section({children}) { return <Text style={s.section}>{children}</Text>; }
@@ -73,6 +76,9 @@ export default function App() {
   const [cloudMembershipsBusy,setCloudMembershipsBusy] = useState(false);
   const [cloudMembershipsError,setCloudMembershipsError] = useState("");
   const [memberActionBusyId,setMemberActionBusyId] = useState("");
+  const [operationalRevision,setOperationalRevision] = useState(null);
+  const [operationalReady,setOperationalReady] = useState(false);
+  const [operationalError,setOperationalError] = useState("");
   const [backupText,setBackupText] = useState("");
   const [purchaseItem,setPurchaseItem] = useState("");
   const [purchaseQty,setPurchaseQty] = useState("");
@@ -335,6 +341,41 @@ export default function App() {
     );
   };
 
+  useEffect(() => {
+    let active=true;
+    const staffRole=["supervisor","employee","viewer"].includes(organizationRole);
+    if(!staffRole || !organizationId || !supabase || loading || loadedStorageKey!==storageKey) {
+      if(!staffRole) { setOperationalReady(false); setOperationalRevision(null); setOperationalError(""); }
+      return () => { active=false; };
+    }
+    setOperationalReady(false);
+    setOperationalError("");
+    setOperationalRevision(null);
+    setScreen("الرئيسية");
+    (async()=>{
+      const {data:row,error}=await supabase.from("jory_business_data")
+        .select("data,revision").eq("organization_id",organizationId).maybeSingle();
+      if(error) throw error;
+      if(!row || !row.data || typeof row.data!=="object" || Array.isArray(row.data)) {
+        throw new Error("لا توجد نسخة تشغيلية سحابية جاهزة. على مالك المؤسسة رفع النسخة الأساسية أولاً.");
+      }
+      const localRaw=await AsyncStorage.getItem(storageKey);
+      if(localRaw) await AsyncStorage.setItem(storageKey+":before-role-sync:"+Date.now(),localRaw);
+      const hasOperationalLists=["sales","stock","productions"].some(key=>Array.isArray(row.data[key]));
+      const remote={...INITIAL,...row.data};
+      await AsyncStorage.setItem(storageKey,JSON.stringify(remote));
+      if(!active) return;
+      setData(remote);
+      dataRef.current=remote;
+      setOperationalRevision(Number(row.revision));
+      setOperationalError(hasOperationalLists?"":"لم تُرفع بيانات التشغيل الأساسية بعد. يحتاج الموظفون إلى أن يرفع المالك نسخة جهازه أولاً أو أن يضيف المشرف الأصناف إلى المخزون.");
+      setOperationalReady(true);
+    })().catch(error=>{
+      if(active) setOperationalError(error.message||"تعذر تحميل بيانات المؤسسة.");
+    });
+    return ()=>{ active=false; };
+  },[organizationId,organizationRole,loading,loadedStorageKey,storageKey]);
+
   const attemptAutomaticSync = async () => {
     if(!supabase || !organizationId || !syncMetaKey || !["owner","admin"].includes(organizationRole) || autoSyncLock.current) return;
     let pendingMarker=null;
@@ -356,7 +397,7 @@ export default function App() {
 
       autoSyncLock.current=true;
       const {data:latest,error:readError}=await supabase.from("jory_business_data")
-        .select("revision,updated_at")
+        .select("data,revision,updated_at")
         .eq("organization_id",organizationId)
         .maybeSingle();
       if(readError) throw readError;
@@ -366,7 +407,8 @@ export default function App() {
         return;
       }
 
-      const snapshot=dataRef.current;
+      const localSnapshot=dataRef.current;
+      const snapshot={...(latest.data&&typeof latest.data==="object"&&!Array.isArray(latest.data)?latest.data:{}),...localSnapshot};
       const {data:saved,error:updateError}=await supabase.from("jory_business_data")
         .update({data:snapshot})
         .eq("organization_id",organizationId)
@@ -388,7 +430,7 @@ export default function App() {
       setCloudUpdatedAt(nextMeta.updatedAt);
       const currentPending=await AsyncStorage.getItem(pendingSyncKey);
       if(currentPending===pendingMarker) await AsyncStorage.removeItem(pendingSyncKey);
-      if(dataRef.current!==snapshot) {
+      if(dataRef.current!==localSnapshot) {
         await AsyncStorage.setItem(pendingSyncKey,String(Date.now()));
         scheduleAutomaticSync();
       } else {
@@ -426,9 +468,36 @@ export default function App() {
   },[organizationId,organizationRole,loading,loadedStorageKey,storageKey]);
 
   const persist = async next => {
+    if(organizationId && organizationRole==="viewer") {
+      Alert.alert("صلاحية مشاهدة فقط","حساب المشاهدة يستطيع الاطلاع على البيانات دون تعديلها.");
+      throw new Error("حساب المشاهدة لا يملك صلاحية التعديل.");
+    }
+    if(organizationId && ["supervisor","employee"].includes(organizationRole)) {
+      if(!operationalReady || !Number.isSafeInteger(Number(operationalRevision))) {
+        Alert.alert("البيانات غير جاهزة",operationalError||"انتظر تحميل بيانات المؤسسة من السحابة قبل التسجيل.");
+        throw new Error(operationalError||"بيانات المؤسسة غير جاهزة للحفظ.");
+      }
+      try {
+        const {data:result,error}=await supabase.functions.invoke("jory-save-operational-data",{
+          body:{organizationId,baseRevision:Number(operationalRevision),data:next}
+        });
+        if(error) throw error;
+        if(!result?.success) throw new Error(result?.error||"تعذر حفظ العملية.");
+        setOperationalRevision(Number(result.revision));
+        setOperationalError("");
+        setData(next);
+        dataRef.current=next;
+        await AsyncStorage.setItem(storageKey,JSON.stringify(next));
+        setStorageError(false);
+        return true;
+      } catch(error) {
+        Alert.alert("تعذر حفظ العملية",error.message||"تحقق من الاتصال ثم أعد تحميل بيانات المؤسسة قبل المحاولة.");
+        throw error;
+      }
+    }
     if(organizationId && !["owner","admin"].includes(organizationRole)) {
-      Alert.alert("صلاحية مشاهدة فقط","حسابك عضو للقراءة في مؤسسة جوري. اطلب من مالك المؤسسة أو المدير الإداري منحك صلاحية مناسبة قبل تعديل البيانات.");
-      return;
+      Alert.alert("صلاحية غير كافية","هذا الحساب لا يملك صلاحية تعديل البيانات.");
+      throw new Error("هذا الحساب لا يملك صلاحية تعديل البيانات.");
     }
     setData(next);
     dataRef.current=next;
@@ -442,9 +511,11 @@ export default function App() {
           scheduleAutomaticSync();
         }
       }
+      return true;
     } catch (_) {
       setStorageError(true);
       Alert.alert("تنبيه","تعذر حفظ البيانات على الجهاز. تحقق من مساحة التخزين.");
+      return false;
     }
   };
 
@@ -506,6 +577,7 @@ export default function App() {
         {text:"إلغاء",style:"cancel"},
         {text:"تأكيد الرفع",onPress:async()=>{
           const localSnapshot=dataRef.current;
+          const uploadSnapshot={...(cloudRemoteData||{}),...localSnapshot};
           setCloudBusy(true);
           setCloudStatus("جارٍ التحقق من النسخة السحابية قبل الرفع...");
           try {
@@ -523,7 +595,7 @@ export default function App() {
                 return;
               }
               const {data:saved,error}=await supabase.from("jory_business_data")
-                .update({data:localSnapshot})
+                .update({data:uploadSnapshot})
                 .eq("organization_id",organizationId)
                 .eq("revision",cloudRevision)
                 .eq("updated_at",cloudUpdatedAt)
@@ -537,7 +609,7 @@ export default function App() {
                 return;
               }
               setCloudRevision(Number(saved.revision));
-              setCloudRemoteData({...localSnapshot});
+              setCloudRemoteData({...uploadSnapshot});
               setCloudUpdatedAt(saved.updated_at||"");
               await AsyncStorage.setItem(syncMetaKey,JSON.stringify({revision:Number(saved.revision),updatedAt:saved.updated_at||""}));
               await AsyncStorage.removeItem(pendingSyncKey);
@@ -551,12 +623,12 @@ export default function App() {
                 return;
               }
               const {data:saved,error}=await supabase.from("jory_business_data")
-                .insert({organization_id:organizationId,data:localSnapshot})
+                .insert({organization_id:organizationId,data:uploadSnapshot})
                 .select("revision,updated_at")
                 .single();
               if(error) throw error;
               setCloudRevision(Number(saved.revision));
-              setCloudRemoteData({...localSnapshot});
+              setCloudRemoteData({...uploadSnapshot});
               setCloudUpdatedAt(saved.updated_at||"");
               await AsyncStorage.setItem(syncMetaKey,JSON.stringify({revision:Number(saved.revision),updatedAt:saved.updated_at||""}));
               await AsyncStorage.removeItem(pendingSyncKey);
@@ -642,6 +714,7 @@ export default function App() {
 
   const addFinancial = async type => {
     const v=Number(amount);
+    if(type==="sales" && organizationRole==="employee" && !quantity.trim()) { Alert.alert("كمية البيع مطلوبة","الموظف يسجل بيع صنف مخزني بكمية محددة حتى يُخصم الرصيد تلقائياً."); return; }
     if(!name.trim() || !amount.trim() || !Number.isFinite(v) || v<=0) {
       Alert.alert("بيانات ناقصة","أدخل الوصف والمبلغ الصحيح الأكبر من صفر."); return;
     }
@@ -1132,7 +1205,17 @@ export default function App() {
   ]);
 
   const canManageOrganization = OFFLINE_MODE || !isSupabaseConfigured || ["owner","admin"].includes(organizationRole);
+  const canOpenScreen = value => {
+    if(canManageOrganization || organizationRole==="viewer") return true;
+    if(organizationRole==="supervisor") return ["الرئيسية","المبيعات","المخزون","الإنتاج"].includes(value);
+    if(organizationRole==="employee") return ["الرئيسية","المبيعات"].includes(value);
+    return false;
+  };
   const go = value => {
+    if(!canOpenScreen(value)) {
+      Alert.alert("صلاحية غير كافية",organizationRole==="employee"?"حساب الموظف مخصص لتسجيل المبيعات فقط.":"صلاحية المشرف مخصصة لإدارة المبيعات والمخزون والإنتاج.");
+      return;
+    }
     if(["المستخدمون","الإعدادات"].includes(value) && !canManageOrganization) {
       Alert.alert("صلاحية غير كافية","إدارة المستخدمين وإعدادات المؤسسة متاحة لمالك المؤسسة أو المدير الإداري فقط.");
       return;
@@ -1142,21 +1225,28 @@ export default function App() {
   const header = <View style={s.header}><View><Text style={s.brand}>جــوري</Text><Text style={s.tagline}>معامل جوري للصناعات المتعددة</Text></View><View style={s.logo}><Text style={s.logoText}>ج</Text></View></View>;
 
   const home = <>
-    <View style={s.hero}><Text style={s.heroTitle}>لوحة الإدارة الذكية</Text><Text style={s.heroSub}>مركز متابعة أعمال جوري</Text><Text style={s.heroCaption}>وضع محلي • تُحفظ البيانات على هذا الجهاز</Text></View>
-    <Section>المؤشرات المالية</Section>
-    <View style={s.metrics}>
-      <Card><Text style={s.metricLabel}>إجمالي المبيعات</Text><Text style={s.metricValue}>{money(totals.sales)}</Text></Card>
-      <Card><Text style={s.metricLabel}>المصروفات</Text><Text style={s.metricValue}>{money(totals.expenses)}</Text></Card>
-    </View>
-    <Card><Text style={s.metricLabel}>تكلفة البضاعة المباعة المسجلة</Text><Text style={s.metricValue}>{money(totals.cogs)}</Text><Text style={s.hint}>تُحسب عند بيع صنف مخزني له تكلفة شراء مسجلة.</Text></Card>
-    <Card><Text style={s.metricLabel}>الربح الإجمالي التقديري</Text><Text style={s.metricValue}>{money(totals.gross)}</Text><Text style={s.hint}>المبيعات ناقص تكلفة البضاعة المباعة المسجلة.</Text></Card>
-    <Card><Text style={s.metricLabel}>صافي التشغيل التقديري</Text><Text style={[s.bigValue,{color:totals.net>=0?C.brand:C.red}]}>{money(totals.net)}</Text><Text style={s.hint}>الربح الإجمالي ناقص المصروفات المسجلة. لا يشمل الضرائب أو الالتزامات أو التكاليف غير المدخلة.</Text></Card>
-    <Section>ملخص اليوم</Section><View style={s.metrics}><Card><Text style={s.metricLabel}>عدد عمليات البيع</Text><Text style={s.metricValue}>{dailyReport.salesCount}</Text><Text style={s.hint}>{money(dailyReport.sales)}</Text></Card><Card><Text style={s.metricLabel}>عدد المصروفات</Text><Text style={s.metricValue}>{dailyReport.expenseCount}</Text><Text style={s.hint}>{money(dailyReport.expenses)}</Text></Card></View>\n    <Section>اختصارات التشغيل</Section>
+    <View style={s.hero}><Text style={s.heroTitle}>لوحة الإدارة الذكية</Text><Text style={s.heroSub}>مركز متابعة أعمال جوري</Text><Text style={s.heroCaption}>{organizationRole==="employee"?"صلاحية الموظف • تسجيل المبيعات فقط":organizationRole==="supervisor"?"صلاحية المشرف • المبيعات والمخزون والإنتاج":organizationRole==="viewer"?"وضع المشاهدة • دون تعديل":"مركز متابعة أعمال جوري"}</Text>{operationalError?<Text style={[s.status,{color:C.red}]}>{operationalError}</Text>:null}{["supervisor","employee","viewer"].includes(organizationRole)&&!operationalReady&&!operationalError?<Text style={s.hint}>جارٍ تحميل بيانات المؤسسة من السحابة...</Text>:null}</View>
+    {canManageOrganization||organizationRole==="viewer" ? <>
+      <Section>المؤشرات المالية</Section>
+      <View style={s.metrics}>
+        <Card><Text style={s.metricLabel}>إجمالي المبيعات</Text><Text style={s.metricValue}>{money(totals.sales)}</Text></Card>
+        <Card><Text style={s.metricLabel}>المصروفات</Text><Text style={s.metricValue}>{money(totals.expenses)}</Text></Card>
+      </View>
+      <Card><Text style={s.metricLabel}>تكلفة البضاعة المباعة المسجلة</Text><Text style={s.metricValue}>{money(totals.cogs)}</Text><Text style={s.hint}>تُحسب عند بيع صنف مخزني له تكلفة شراء مسجلة.</Text></Card>
+      <Card><Text style={s.metricLabel}>الربح الإجمالي التقديري</Text><Text style={s.metricValue}>{money(totals.gross)}</Text><Text style={s.hint}>المبيعات ناقص تكلفة البضاعة المباعة المسجلة.</Text></Card>
+      <Card><Text style={s.metricLabel}>صافي التشغيل التقديري</Text><Text style={[s.bigValue,{color:totals.net>=0?C.brand:C.red}]}>{money(totals.net)}</Text><Text style={s.hint}>الربح الإجمالي ناقص المصروفات المسجلة. لا يشمل الضرائب أو الالتزامات أو التكاليف غير المدخلة.</Text></Card>
+      <Section>ملخص اليوم</Section><View style={s.metrics}><Card><Text style={s.metricLabel}>عدد عمليات البيع</Text><Text style={s.metricValue}>{dailyReport.salesCount}</Text><Text style={s.hint}>{money(dailyReport.sales)}</Text></Card><Card><Text style={s.metricLabel}>عدد المصروفات</Text><Text style={s.metricValue}>{dailyReport.expenseCount}</Text><Text style={s.hint}>{money(dailyReport.expenses)}</Text></Card></View>
+    </> : <>
+      <Section>مؤشرات التشغيل</Section>
+      <View style={s.metrics}><Card><Text style={s.metricLabel}>إجمالي المبيعات</Text><Text style={s.metricValue}>{money(totals.sales)}</Text></Card><Card><Text style={s.metricLabel}>عمليات البيع اليوم</Text><Text style={s.metricValue}>{dailyReport.salesCount}</Text></Card></View>
+      {organizationRole==="supervisor" ? <View style={s.metrics}><Card><Text style={s.metricLabel}>أصناف المخزون</Text><Text style={s.metricValue}>{data.stock.length}</Text></Card><Card><Text style={s.metricLabel}>دفعات الإنتاج</Text><Text style={s.metricValue}>{data.productions.length}</Text></Card></View> : null}
+    </>}
+    <Section>اختصارات التشغيل</Section>
     <View style={s.quickGrid}>
-      {[[ "تسجيل بيع","المبيعات","🛒"],["تسجيل مصروف","المصروفات","💸"],["إدارة المخزون","المخزون","📦"],["المعمل الافتراضي","المعمل الافتراضي","🔬"],["الإنتاج","الإنتاج","🏭"],["المستخدمون","المستخدمون","👥"],["الجودة","الجودة","🧪"],["التقارير","التقارير","📊"],["العملاء","العملاء","👤"],["الموردون","الموردون","🚚"],["الخزينة","الخزينة","💰"],["متابعة TRUST","متابعة TRUST","🧼"],["الموظفون والرواتب","الموظفون والرواتب","👷"],["أداء الإدارات","أداء الإدارات","📈"]].map(x=><Pressable key={x[1]} style={s.quick} onPress={()=>go(x[1])}><Text style={s.quickIcon}>{x[2]}</Text><Text style={s.quickTitle}>{x[0]}</Text></Pressable>)}
+      {[[ "تسجيل بيع","المبيعات","🛒"],["تسجيل مصروف","المصروفات","💸"],["إدارة المخزون","المخزون","📦"],["المعمل الافتراضي","المعمل الافتراضي","🔬"],["الإنتاج","الإنتاج","🏭"],["المستخدمون","المستخدمون","👥"],["الجودة","الجودة","🧪"],["التقارير","التقارير","📊"],["العملاء","العملاء","👤"],["الموردون","الموردون","🚚"],["الخزينة","الخزينة","💰"],["متابعة TRUST","متابعة TRUST","🧼"],["الموظفون والرواتب","الموظفون والرواتب","👷"],["أداء الإدارات","أداء الإدارات","📈"]].filter(x=>canOpenScreen(x[1])).map(x=><Pressable key={x[1]} style={s.quick} onPress={()=>go(x[1])}><Text style={s.quickIcon}>{x[2]}</Text><Text style={s.quickTitle}>{x[0]}</Text></Pressable>)}
     </View>
     <Section>الإدارات الثماني</Section>
-    {DEPARTMENTS.map(d=><Pressable key={d[0]} style={s.department} onPress={()=>go(d[0])}><Text style={s.deptIcon}>{d[1]}</Text><Text style={s.deptName}>{d[0]}</Text><Text style={s.chevron}>‹</Text></Pressable>)}
+    {(canManageOrganization?DEPARTMENTS:[]).map(d=><Pressable key={d[0]} style={s.department} onPress={()=>go(d[0])}><Text style={s.deptIcon}>{d[1]}</Text><Text style={s.deptName}>{d[0]}</Text><Text style={s.chevron}>‹</Text></Pressable>)}
     <Card><Text style={s.cardTitle}>مشروع TRUST للصابون</Text><Text style={s.body}>مرحلة البيع المباشر. سجّل المبيعات والمصروفات يومياً لمتابعة الأداء.</Text><Text style={s.status}>الحالة: تشغيل وبيع</Text></Card>
   </>;
 
@@ -1284,17 +1374,17 @@ export default function App() {
     <Text style={s.hint}>هذه التقارير تُحسب من السجلات المحفوظة محلياً على هذا الجهاز. صافي التشغيل تقديري وليس قائمة دخل محاسبية مكتملة.</Text>
   </>;
 
-  const financeScreen = (type,title,subtitle) => <><Section>{title}</Section><Text style={s.body}>{subtitle}</Text><Card>
+  const financeScreen = (type,title,subtitle) => <><Section>{title}</Section><Text style={s.body}>{subtitle}</Text>{organizationRole==="viewer"?<Text style={s.hint}>هذه الشاشة للعرض فقط.</Text>:<Card>
     <Field label="الوصف" value={name} onChange={setName} placeholder={type==="sales"?"مثال: بيع صابون TRUST":"مثال: شراء عبوات"}/>
     <Field label="المبلغ بالجنيه السوداني" value={amount} onChange={setAmount} keyboardType="decimal-pad"/>
     {type==="expenses"?<><Field label="تصنيف المصروف" value={expenseCategory} onChange={setExpenseCategory} placeholder="تشغيل، نقل، أجور، تسويق..."/><Field label="مركز التكلفة / الإدارة" value={expenseCenter} onChange={setExpenseCenter} placeholder="الإنتاج، المبيعات، الإدارة..."/><Field label="المشروع" value={expenseProject} onChange={setExpenseProject} placeholder="TRUST - الصابون أو عام"/></>:null}
     {type==="sales"?<><Field label="المشروع" value={saleProject} onChange={setSaleProject} placeholder="TRUST - الصابون"/><Field label="العميل المسجل (اختياري)" value={saleCustomerName} onChange={setSaleCustomerName} placeholder="اكتب اسم العميل المسجل"/><Field label="المبلغ المحصل الآن (اتركه فارغاً للسداد الكامل)" value={salePaid} onChange={setSalePaid} keyboardType="decimal-pad"/></>:null}
-    <Field label="الكمية (اختياري)" value={quantity} onChange={setQuantity} keyboardType="decimal-pad"/>
+    <Field label={organizationRole==="employee"?"كمية البيع (مطلوبة)":"الكمية (اختياري)"} value={quantity} onChange={setQuantity} keyboardType="decimal-pad"/>
     {type==="sales" && quantity.trim() && (data.productions||[]).some(x=>x.productName.trim().toLowerCase()===name.trim().toLowerCase())?<Field label="رقم تشغيلة المنتج" value={saleLot} onChange={setSaleLot} placeholder="أدخل رقم التشغيلة"/>:null}
     <Field label="ملاحظات (اختياري)" value={note} onChange={setNote}/>
     <Btn title="حفظ العملية" onPress={()=>addFinancial(type)}/>
-  </Card><Section>سجل العمليات</Section>
-  {data[type].length===0?<Empty/>:data[type].map(x=><Card key={x.id}><View style={s.row}><Text style={s.amount}>{money(x.amount)}</Text><Text style={s.cardTitle}>{x.name}</Text></View>{x.quantity?<Text style={s.hint}>الكمية: {x.quantity}</Text>:null}{x.cogs!==undefined?<Text style={s.hint}>تكلفة البضاعة: {money(x.cogs)} • الربح الإجمالي: {money(x.grossProfit)}</Text>:null}{type==="sales"?<><Text style={s.hint}>العميل: {x.customerName||"بيع نقدي"} • المحصل: {money(x.paidAmount??x.amount)} • المتبقي: {money(x.dueAmount||0)}</Text><Text style={s.hint}>المشروع: {x.project||"غير محدد"}</Text></>:null}{type==="expenses"?<Text style={s.hint}>التصنيف: {x.category||"غير مصنف"} • مركز التكلفة: {x.costCenter||"عام"} • المشروع: {x.project||"عام"}</Text>:null}{x.note?<Text style={s.hint}>{x.note}</Text>:null}<Text style={s.hint}>{new Date(x.date).toLocaleString("ar")}</Text><Pressable onPress={()=>removeEntry(type,x.id)}><Text style={s.delete}>حذف السجل</Text></Pressable></Card>)}</>;
+  </Card>}<Section>سجل العمليات</Section>
+  {data[type].length===0?<Empty/>:data[type].map(x=><Card key={x.id}><View style={s.row}><Text style={s.amount}>{money(x.amount)}</Text><Text style={s.cardTitle}>{x.name}</Text></View>{x.quantity?<Text style={s.hint}>الكمية: {x.quantity}</Text>:null}{x.cogs!==undefined?<Text style={s.hint}>تكلفة البضاعة: {money(x.cogs)} • الربح الإجمالي: {money(x.grossProfit)}</Text>:null}{type==="sales"?<><Text style={s.hint}>العميل: {x.customerName||"بيع نقدي"} • المحصل: {money(x.paidAmount??x.amount)} • المتبقي: {money(x.dueAmount||0)}</Text><Text style={s.hint}>المشروع: {x.project||"غير محدد"}</Text></>:null}{type==="expenses"?<Text style={s.hint}>التصنيف: {x.category||"غير مصنف"} • مركز التكلفة: {x.costCenter||"عام"} • المشروع: {x.project||"عام"}</Text>:null}{x.note?<Text style={s.hint}>{x.note}</Text>:null}<Text style={s.hint}>{new Date(x.date).toLocaleString("ar")}</Text>{!["employee","viewer"].includes(organizationRole)?<Pressable onPress={()=>removeEntry(type,x.id)}><Text style={s.delete}>حذف السجل</Text></Pressable>:null}</Card>)}</>;
 
   const stockScreen = <><Section>إدارة المخزون</Section><Card><Field label="اسم الصنف" value={itemName} onChange={setItemName}/><Field label="الكمية المضافة" value={itemQty} onChange={setItemQty} keyboardType="decimal-pad"/><Btn title="إضافة كمية للمخزون" onPress={addStock}/></Card><Section>الأصناف والأرصدة</Section>{data.stock.length===0?<Empty/>:data.stock.map(x=><Card key={x.id}><View style={s.row}><View><Text style={s.amount}>{x.quantity}</Text>{x.unitCost? <Text style={s.hint}>متوسط تكلفة الوحدة: {money(x.unitCost)}</Text>:null}</View><Text style={s.cardTitle}>{x.name}</Text></View><Field label="كمية الصرف" value={outQty} onChange={setOutQty} keyboardType="decimal-pad"/><Btn title={"صرف من "+x.name} onPress={()=>issueStock(x)} secondary/></Card>)}<Section>تقييم المخزون التقريبي</Section><Card><Text style={s.bigValue}>{money(data.stock.reduce((sum,x)=>sum+(Number(x.quantity)||0)*(Number(x.unitCost)||0),0))}</Text><Text style={s.hint}>القيمة محسوبة من الرصيد الحالي ومتوسط تكلفة الوحدة المسجل، ولا تشمل الأصناف التي لم تُسجل لها تكلفة شراء.</Text></Card><Section>آخر حركات المخزون</Section>{(data.movements||[]).slice(-8).reverse().map(m=><Card key={m.id}><View style={s.row}><Text style={s.amount}>{m.type==="صرف"||m.type==="استهلاك إنتاج"?"-":"+"}{m.quantity}</Text><Text style={s.cardTitle}>{m.itemName}</Text></View><Text style={s.hint}>{new Date(m.date).toLocaleString("ar")}</Text></Card>)}<Text style={s.hint}>يُسجل الصرف والشراء والإضافة. متوسط التكلفة والتقييم تقديريان، ويعتمدان على المشتريات المسجلة.</Text></>;
 
@@ -1502,10 +1592,12 @@ export default function App() {
       </>}
       {authMessage ? <Text style={s.status}>{authMessage}</Text> : null}
     </Card>
+    {operationalError?<Text style={[s.status,{color:C.red}]}>{operationalError}</Text>:null}
     <Text style={s.footer}>جوري • تسجيل الدخول السحابي</Text>
   </ScrollView></SafeAreaView>;
 
   let body=home;
+  if(canOpenScreen(screen)) {
   if(screen==="المبيعات") body=financeScreen("sales","تسجيل المبيعات","سجّل كل عملية بيع، ويمكنك إدخال كمية المنتج.");
   else if(screen==="المصروفات") body=financeScreen("expenses","تسجيل المصروفات","سجّل مصروفات التشغيل والمشتريات.");
   else if(screen==="المخزون") body=stockScreen;
@@ -1526,12 +1618,14 @@ export default function App() {
   else if(screen==="الإعدادات") body=settingsScreen;
   else if(screen!=="الرئيسية"&&screen!=="المهام"&&screen!=="المساعد الذكي") body=deptScreen;
   else if(screen==="المساعد الذكي") body=<Card><Text style={s.cardTitle}>مساعد جوري الذكي</Text><Text style={s.body}>واجهة المساعد ستُربط بخدمة ذكاء اصطناعي لاحقاً. لا يوجد اتصال ذكاء اصطناعي مفعّل في هذه النسخة.</Text></Card>;
+
+  }
   if(["المستخدمون","الإعدادات"].includes(screen) && !canManageOrganization) body=<Card><Text style={s.cardTitle}>صلاحية غير كافية</Text><Text style={s.body}>هذه الشاشة متاحة لمالك المؤسسة أو المدير الإداري فقط.</Text><Btn title="العودة للرئيسية" onPress={()=>go("الرئيسية")}/></Card>;
 
-  return <SafeAreaView style={s.safe}><StatusBar barStyle="dark-content" backgroundColor={C.bg}/><ScrollView contentContainerStyle={s.page}>{header}
+  return <ReadOnlyContext.Provider value={organizationRole==="viewer"}><SafeAreaView style={s.safe}><StatusBar barStyle="dark-content" backgroundColor={C.bg}/><ScrollView contentContainerStyle={s.page}>{header}
     <View style={s.topNav}><Pressable onPress={()=>go("الرئيسية")}><Text style={s.back}>‹ الرئيسية</Text></Pressable><Text style={s.screenTitle}>{screen}</Text></View>
     {body}{!OFFLINE_MODE&&isSupabaseConfigured&&authSession?<Pressable onPress={signOut}><Text style={s.delete}>تسجيل الخروج من الحساب السحابي</Text></Pressable>:null}<Text style={s.footer}>جوري • نظام الإدارة الذكية • إصدار أولي</Text>
-  </ScrollView><View style={s.bottom}>{[["الرئيسية","⌂"],["المبيعات","＋"],["المخزون","▦"],["جهات الاتصال","☷"],["الإعدادات","⚙"]].map(x=><Pressable key={x[0]} onPress={()=>go(x[0])} style={s.tab}><Text style={[s.tabIcon,screen===x[0]&&s.tabOn]}>{x[1]}</Text><Text style={[s.tabText,screen===x[0]&&s.tabOn]}>{x[0]}</Text></Pressable>)}</View></SafeAreaView>;
+  </ScrollView><View style={s.bottom}>{[["الرئيسية","⌂"],["المبيعات","＋"],["المخزون","▦"],["جهات الاتصال","☷"],["الإعدادات","⚙"]].filter(x=>canOpenScreen(x[0])&&(x[0]!=="الإعدادات"||canManageOrganization)).map(x=><Pressable key={x[0]} onPress={()=>go(x[0])} style={s.tab}><Text style={[s.tabIcon,screen===x[0]&&s.tabOn]}>{x[1]}</Text><Text style={[s.tabText,screen===x[0]&&s.tabOn]}>{x[0]}</Text></Pressable>)}</View></SafeAreaView></ReadOnlyContext.Provider>;
 }
 
 const s=StyleSheet.create({
