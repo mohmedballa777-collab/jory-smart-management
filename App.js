@@ -73,6 +73,9 @@ export default function App() {
   const [cloudMembershipsBusy,setCloudMembershipsBusy] = useState(false);
   const [cloudMembershipsError,setCloudMembershipsError] = useState("");
   const [memberActionBusyId,setMemberActionBusyId] = useState("");
+  const [operationalRevision,setOperationalRevision] = useState(null);
+  const [operationalReady,setOperationalReady] = useState(false);
+  const [operationalError,setOperationalError] = useState("");
   const [backupText,setBackupText] = useState("");
   const [purchaseItem,setPurchaseItem] = useState("");
   const [purchaseQty,setPurchaseQty] = useState("");
@@ -335,6 +338,39 @@ export default function App() {
     );
   };
 
+  useEffect(() => {
+    let active=true;
+    const staffRole=["supervisor","employee","viewer"].includes(organizationRole);
+    if(!staffRole || !organizationId || !supabase || loading || loadedStorageKey!==storageKey) {
+      if(!staffRole) { setOperationalReady(false); setOperationalRevision(null); setOperationalError(""); }
+      return () => { active=false; };
+    }
+    setOperationalReady(false);
+    setOperationalError("");
+    setOperationalRevision(null);
+    setScreen("الرئيسية");
+    (async()=>{
+      const {data:row,error}=await supabase.from("jory_business_data")
+        .select("data,revision").eq("organization_id",organizationId).maybeSingle();
+      if(error) throw error;
+      if(!row || !row.data || typeof row.data!=="object" || Array.isArray(row.data)) {
+        throw new Error("لا توجد نسخة تشغيلية سحابية جاهزة. على مالك المؤسسة رفع النسخة الأساسية أولاً.");
+      }
+      const localRaw=await AsyncStorage.getItem(storageKey);
+      if(localRaw) await AsyncStorage.setItem(storageKey+":before-role-sync:"+Date.now(),localRaw);
+      const remote={...INITIAL,...row.data};
+      await AsyncStorage.setItem(storageKey,JSON.stringify(remote));
+      if(!active) return;
+      setData(remote);
+      dataRef.current=remote;
+      setOperationalRevision(Number(row.revision));
+      setOperationalReady(true);
+    })().catch(error=>{
+      if(active) setOperationalError(error.message||"تعذر تحميل بيانات المؤسسة.");
+    });
+    return ()=>{ active=false; };
+  },[organizationId,organizationRole,loading,loadedStorageKey,storageKey]);
+
   const attemptAutomaticSync = async () => {
     if(!supabase || !organizationId || !syncMetaKey || !["owner","admin"].includes(organizationRole) || autoSyncLock.current) return;
     let pendingMarker=null;
@@ -426,9 +462,35 @@ export default function App() {
   },[organizationId,organizationRole,loading,loadedStorageKey,storageKey]);
 
   const persist = async next => {
+    if(organizationId && organizationRole==="viewer") {
+      Alert.alert("صلاحية مشاهدة فقط","حساب المشاهدة يستطيع الاطلاع على البيانات دون تعديلها.");
+      return false;
+    }
+    if(organizationId && ["supervisor","employee"].includes(organizationRole)) {
+      if(!operationalReady || !Number.isSafeInteger(Number(operationalRevision))) {
+        Alert.alert("البيانات غير جاهزة",operationalError||"انتظر تحميل بيانات المؤسسة من السحابة قبل التسجيل.");
+        return false;
+      }
+      try {
+        const {data:result,error}=await supabase.functions.invoke("jory-save-operational-data",{
+          body:{organizationId,baseRevision:Number(operationalRevision),data:next}
+        });
+        if(error) throw error;
+        if(!result?.success) throw new Error(result?.error||"تعذر حفظ العملية.");
+        setOperationalRevision(Number(result.revision));
+        setData(next);
+        dataRef.current=next;
+        await AsyncStorage.setItem(storageKey,JSON.stringify(next));
+        setStorageError(false);
+        return true;
+      } catch(error) {
+        Alert.alert("تعذر حفظ العملية",error.message||"تحقق من الاتصال ثم أعد تحميل بيانات المؤسسة قبل المحاولة.");
+        throw error;
+      }
+    }
     if(organizationId && !["owner","admin"].includes(organizationRole)) {
-      Alert.alert("صلاحية مشاهدة فقط","حسابك عضو للقراءة في مؤسسة جوري. اطلب من مالك المؤسسة أو المدير الإداري منحك صلاحية مناسبة قبل تعديل البيانات.");
-      return;
+      Alert.alert("صلاحية غير كافية","هذا الحساب لا يملك صلاحية تعديل البيانات.");
+      return false;
     }
     setData(next);
     dataRef.current=next;
@@ -442,9 +504,11 @@ export default function App() {
           scheduleAutomaticSync();
         }
       }
+      return true;
     } catch (_) {
       setStorageError(true);
       Alert.alert("تنبيه","تعذر حفظ البيانات على الجهاز. تحقق من مساحة التخزين.");
+      return false;
     }
   };
 
@@ -1132,7 +1196,17 @@ export default function App() {
   ]);
 
   const canManageOrganization = OFFLINE_MODE || !isSupabaseConfigured || ["owner","admin"].includes(organizationRole);
+  const canOpenScreen = value => {
+    if(canManageOrganization || organizationRole==="viewer") return true;
+    if(organizationRole==="supervisor") return ["الرئيسية","المبيعات","المخزون","الإنتاج","التقارير"].includes(value);
+    if(organizationRole==="employee") return ["الرئيسية","المبيعات"].includes(value);
+    return false;
+  };
   const go = value => {
+    if(!canOpenScreen(value)) {
+      Alert.alert("صلاحية غير كافية",organizationRole==="employee"?"حساب الموظف مخصص لتسجيل المبيعات فقط.":"صلاحية المشرف مخصصة للمبيعات والمخزون والإنتاج والتقارير.");
+      return;
+    }
     if(["المستخدمون","الإعدادات"].includes(value) && !canManageOrganization) {
       Alert.alert("صلاحية غير كافية","إدارة المستخدمين وإعدادات المؤسسة متاحة لمالك المؤسسة أو المدير الإداري فقط.");
       return;
@@ -1153,10 +1227,10 @@ export default function App() {
     <Card><Text style={s.metricLabel}>صافي التشغيل التقديري</Text><Text style={[s.bigValue,{color:totals.net>=0?C.brand:C.red}]}>{money(totals.net)}</Text><Text style={s.hint}>الربح الإجمالي ناقص المصروفات المسجلة. لا يشمل الضرائب أو الالتزامات أو التكاليف غير المدخلة.</Text></Card>
     <Section>ملخص اليوم</Section><View style={s.metrics}><Card><Text style={s.metricLabel}>عدد عمليات البيع</Text><Text style={s.metricValue}>{dailyReport.salesCount}</Text><Text style={s.hint}>{money(dailyReport.sales)}</Text></Card><Card><Text style={s.metricLabel}>عدد المصروفات</Text><Text style={s.metricValue}>{dailyReport.expenseCount}</Text><Text style={s.hint}>{money(dailyReport.expenses)}</Text></Card></View>\n    <Section>اختصارات التشغيل</Section>
     <View style={s.quickGrid}>
-      {[[ "تسجيل بيع","المبيعات","🛒"],["تسجيل مصروف","المصروفات","💸"],["إدارة المخزون","المخزون","📦"],["المعمل الافتراضي","المعمل الافتراضي","🔬"],["الإنتاج","الإنتاج","🏭"],["المستخدمون","المستخدمون","👥"],["الجودة","الجودة","🧪"],["التقارير","التقارير","📊"],["العملاء","العملاء","👤"],["الموردون","الموردون","🚚"],["الخزينة","الخزينة","💰"],["متابعة TRUST","متابعة TRUST","🧼"],["الموظفون والرواتب","الموظفون والرواتب","👷"],["أداء الإدارات","أداء الإدارات","📈"]].map(x=><Pressable key={x[1]} style={s.quick} onPress={()=>go(x[1])}><Text style={s.quickIcon}>{x[2]}</Text><Text style={s.quickTitle}>{x[0]}</Text></Pressable>)}
+      {[[ "تسجيل بيع","المبيعات","🛒"],["تسجيل مصروف","المصروفات","💸"],["إدارة المخزون","المخزون","📦"],["المعمل الافتراضي","المعمل الافتراضي","🔬"],["الإنتاج","الإنتاج","🏭"],["المستخدمون","المستخدمون","👥"],["الجودة","الجودة","🧪"],["التقارير","التقارير","📊"],["العملاء","العملاء","👤"],["الموردون","الموردون","🚚"],["الخزينة","الخزينة","💰"],["متابعة TRUST","متابعة TRUST","🧼"],["الموظفون والرواتب","الموظفون والرواتب","👷"],["أداء الإدارات","أداء الإدارات","📈"]].filter(x=>canOpenScreen(x[1])).map(x=><Pressable key={x[1]} style={s.quick} onPress={()=>go(x[1])}><Text style={s.quickIcon}>{x[2]}</Text><Text style={s.quickTitle}>{x[0]}</Text></Pressable>)}
     </View>
     <Section>الإدارات الثماني</Section>
-    {DEPARTMENTS.map(d=><Pressable key={d[0]} style={s.department} onPress={()=>go(d[0])}><Text style={s.deptIcon}>{d[1]}</Text><Text style={s.deptName}>{d[0]}</Text><Text style={s.chevron}>‹</Text></Pressable>)}
+    {(canManageOrganization?DEPARTMENTS:[]).map(d=><Pressable key={d[0]} style={s.department} onPress={()=>go(d[0])}><Text style={s.deptIcon}>{d[1]}</Text><Text style={s.deptName}>{d[0]}</Text><Text style={s.chevron}>‹</Text></Pressable>)}
     <Card><Text style={s.cardTitle}>مشروع TRUST للصابون</Text><Text style={s.body}>مرحلة البيع المباشر. سجّل المبيعات والمصروفات يومياً لمتابعة الأداء.</Text><Text style={s.status}>الحالة: تشغيل وبيع</Text></Card>
   </>;
 
@@ -1502,10 +1576,12 @@ export default function App() {
       </>}
       {authMessage ? <Text style={s.status}>{authMessage}</Text> : null}
     </Card>
+    {operationalError?<Text style={[s.status,{color:C.red}]}>{operationalError}</Text>:null}
     <Text style={s.footer}>جوري • تسجيل الدخول السحابي</Text>
   </ScrollView></SafeAreaView>;
 
   let body=home;
+  if(!canOpenScreen(screen)) body=home;
   if(screen==="المبيعات") body=financeScreen("sales","تسجيل المبيعات","سجّل كل عملية بيع، ويمكنك إدخال كمية المنتج.");
   else if(screen==="المصروفات") body=financeScreen("expenses","تسجيل المصروفات","سجّل مصروفات التشغيل والمشتريات.");
   else if(screen==="المخزون") body=stockScreen;
