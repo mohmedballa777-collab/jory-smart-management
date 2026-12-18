@@ -1,22 +1,29 @@
 {
   "expo": {
-    "name": "جوري - الإدارة الذكية",
-    "slug": "jouri-smart-management",
-    "version": "1.0.0",
+    "name": "هندسة التصنيع الغذائي",
+    "slug": "mohmedballa",
+    "version": "1.0.1",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
     "android": {
       "package": "com.jourilabs.smartmanagement",
-      "versionCode": 1,
+      "versionCode": 2,
       "permissions": [
         "android.permission.READ_CONTACTS"
-      ]
+      ],
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/jory-logo.png",
+        "backgroundColor": "#DCF6D7"
+      }
     },
     "extra": {
       "appPurpose": "إدارة معامل جوري للصناعات المتعددة",
       "supabaseUrl": "https://auxoehfzccqdouimaiyh.supabase.co",
-      "supabasePublishableKey": "sb_publishable_xnGL7WDBgePV3QMovFQE6Q_yPxmXi8a"
+      "supabasePublishableKey": "sb_publishable_xnGL7WDBgePV3QMovFQE6Q_yPxmXi8a",
+      "eas": {
+        "projectId": "2ebb3993-12e4-4d8f-9ddf-be2308765020"
+      }
     },
     "plugins": [
       [
@@ -25,6 +32,12 @@
           "contactsPermission": "يسمح تطبيق جوري بقراءة جهات الاتصال على هاتفك عند طلبك ذلك."
         }
       ]
-    ]
+    ],
+    "icon": "./assets/jory-logo.png",
+    "splash": {
+      "image": "./assets/jory-logo.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#DCF6D7"
+    }
   }
 }
