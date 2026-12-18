@@ -12,10 +12,10 @@ const OFFLINE_MODE = false; // Cloud authentication is enabled; local-first stor
 const ALMUSTAQBAL_API = "https://jory-data-api.mohmedballa777.workers.dev";
 const KEY = "jouri-business-data-v1";
 const BASE_C = { ink:"#123B32", muted:"#687A73", brand:"#176B55", pale:"#E7F2EC", line:"#E2EAE5", bg:"#F3F7F4", white:"#FFFFFF", red:"#B54747", gold:"#D99B25", inputBg:"#F7FAF8", inputLine:"#DCE7E0", hero:"#123B32", heroBorder:"#285A4B", heroText:"#FFFFFF", heroSub:"#D5DFEA", heroCaption:"#C0D8CC", heroEyebrow:"#B9D6C7", syncPill:"#285447", syncText:"#E2F2E8", syncDot:"#8FD2A8", logoBg:"#DDEDE4", logoBorder:"#C9DFD2", onBrand:"#FFFFFF", softBorder:"#D4E6DA", arrow:"#A2B4AA", errorBg:"#FCE8E8" };
-const THEMES = { green: {}, blue: { ink:"#1B2D48", muted:"#697A94", brand:"#2459A6", pale:"#E8F0FF", line:"#DDE5F2", bg:"#F4F7FC", white:"#FFFFFF", red:"#B54747", gold:"#C58B22", inputBg:"#F7F9FD", inputLine:"#D8E2F0", hero:"#1B2D48", heroBorder:"#344B70", heroText:"#FFFFFF", heroSub:"#DCE6F5", heroCaption:"#C9D7EB", heroEyebrow:"#D0DDF0", syncPill:"#30476B", syncText:"#F1F5FC", syncDot:"#9FC0F2", logoBg:"#E8F0FF", logoBorder:"#C8D8F2", onBrand:"#FFFFFF", softBorder:"#CBD9ED", arrow:"#9AAAC2", errorBg:"#FCE8E8" }, dark: { ink:"#EAF3EF", muted:"#A9BBB3", brand:"#45B58E", pale:"#1D3B32", line:"#2B413A", bg:"#0E1716", white:"#182522", red:"#FF8585", gold:"#E6B95C", inputBg:"#101C19", inputLine:"#314740", hero:"#132A24", heroBorder:"#315B4B", heroText:"#F1F7F4", heroSub:"#D1E2D9", heroCaption:"#B9D5C8", heroEyebrow:"#C6E1D4", syncPill:"#24483B", syncText:"#F0FAF4", syncDot:"#8FD2A8", logoBg:"#203A31", logoBorder:"#35594B", onBrand:"#071B14", softBorder:"#315B4B", arrow:"#9BB4A8", errorBg:"#3A2525" } };
+const THEMES = { maroon: { ink:"#4B101B", muted:"#856B6B", brand:"#790D20", pale:"#F8E8E5", line:"#E9D4CC", bg:"#FFF8F0", white:"#FFFCF7", red:"#B54747", gold:"#D49A28", inputBg:"#FFF9F3", inputLine:"#E8D7CB", hero:"#69091B", heroBorder:"#9C4C42", heroText:"#FFF9F0", heroSub:"#F2D9CE", heroCaption:"#E8C8B8", heroEyebrow:"#E8C08A", syncPill:"#7E2631", syncText:"#FFF5EA", syncDot:"#E7BD72", logoBg:"#F6E8DA", logoBorder:"#E2C49F", onBrand:"#FFFFFF", softBorder:"#E7C9A6", arrow:"#B49A87", errorBg:"#FCE8E8" }, green: {}, blue: { ink:"#1B2D48", muted:"#697A94", brand:"#2459A6", pale:"#E8F0FF", line:"#DDE5F2", bg:"#F4F7FC", white:"#FFFFFF", red:"#B54747", gold:"#C58B22", inputBg:"#F7F9FD", inputLine:"#D8E2F0", hero:"#1B2D48", heroBorder:"#344B70", heroText:"#FFFFFF", heroSub:"#DCE6F5", heroCaption:"#C9D7EB", heroEyebrow:"#D0DDF0", syncPill:"#30476B", syncText:"#F1F5FC", syncDot:"#9FC0F2", logoBg:"#E8F0FF", logoBorder:"#C8D8F2", onBrand:"#FFFFFF", softBorder:"#CBD9ED", arrow:"#9AAAC2", errorBg:"#FCE8E8" }, dark: { ink:"#EAF3EF", muted:"#A9BBB3", brand:"#45B58E", pale:"#1D3B32", line:"#2B413A", bg:"#0E1716", white:"#182522", red:"#FF8585", gold:"#E6B95C", inputBg:"#101C19", inputLine:"#314740", hero:"#132A24", heroBorder:"#315B4B", heroText:"#F1F7F4", heroSub:"#D1E2D9", heroCaption:"#B9D5C8", heroEyebrow:"#C6E1D4", syncPill:"#24483B", syncText:"#F0FAF4", syncDot:"#8FD2A8", logoBg:"#203A31", logoBorder:"#35594B", onBrand:"#071B14", softBorder:"#315B4B", arrow:"#9BB4A8", errorBg:"#3A2525" } };
 let C = { ...BASE_C };
-// Replace null with require("./assets/jory-logo.png") when the approved logo file is added.
-const BRAND_LOGO = null;
+// Official Jouri logo supplied and approved by the owner.
+const BRAND_LOGO = require("./assets/jory-logo.jpg");
 const DEPARTMENTS = [
   ["الإدارة العامة","🏢"],["الإدارة المالية","💰"],["المشروعات والتشغيل","⚙️"],["المبيعات والتسويق","🛒"],
   ["المخازن والمشتريات","📦"],["الجودة والسلامة","🧪"],["المعمل الافتراضي","🔬"],["التطوير والتقنية","🤖"],["الشؤون الشخصية","🎯"]
@@ -51,8 +51,8 @@ function Empty({children="لا توجد بيانات مسجلة بعد."}) { ret
 
 export default function App() {
   const [data,setData] = useState(INITIAL);
-  const [appearance,setAppearance] = useState("green");
-  C = { ...BASE_C, ...(THEMES[appearance] || THEMES.green) };
+  const [appearance,setAppearance] = useState("maroon");
+  C = { ...BASE_C, ...(THEMES[appearance] || THEMES.maroon) };
   s = makeStyles();
   const [screen,setScreen] = useState("الرئيسية");
   const [loading,setLoading] = useState(true);
@@ -183,6 +183,18 @@ export default function App() {
   const [labFormulaBatchUnit,setLabFormulaBatchUnit] = useState("كجم");
   const [labFormulaBasis,setLabFormulaBasis] = useState("وزني (w/w)");
   const [labFormulaText,setLabFormulaText] = useState("");
+  const [libraryBooks,setLibraryBooks] = useState([]);
+  const [libraryLoading,setLibraryLoading] = useState(false);
+  const [librarySearch,setLibrarySearch] = useState("");
+  const [libraryCategory,setLibraryCategory] = useState("الكل");
+  const [bookTitle,setBookTitle] = useState("");
+  const [bookAuthor,setBookAuthor] = useState("");
+  const [bookCategory,setBookCategory] = useState("هندسة التصنيع الغذائي");
+  const [bookUrl,setBookUrl] = useState("");
+  const [bookDescription,setBookDescription] = useState("");
+  const [bookLicense,setBookLicense] = useState("");
+  const [bookBusy,setBookBusy] = useState(false);
+  const [bookMessage,setBookMessage] = useState("");
 
   const storageKey = authSession?.user?.id ? KEY + ":" + authSession.user.id : KEY;
   const syncMetaKey = organizationId && authSession?.user?.id ? KEY + ":cloud-sync-meta:" + organizationId + ":" + authSession.user.id : "";
@@ -211,6 +223,17 @@ export default function App() {
     }
     return result;
   };
+
+  useEffect(() => {
+    if(screen!=="المكتبة" || !organizationId || !authSession) return;
+    let active=true;
+    setLibraryLoading(true);
+    callAlmustaqbal({method:"GET",resource:"jory_library_books"})
+      .then(response=>{if(active) setLibraryBooks(Array.isArray(response.data)?response.data:[]);})
+      .catch(error=>{if(active) setBookMessage("تعذر تحميل المكتبة: "+(error.message||"خطأ في الاتصال"));})
+      .finally(()=>{if(active) setLibraryLoading(false);});
+    return ()=>{active=false;};
+  },[screen,organizationId,authSession]);
 
   useEffect(() => {
     AsyncStorage.getItem(KEY+":appearance").then(value => {
@@ -1358,6 +1381,54 @@ export default function App() {
     }}
   ]);
 
+  const refreshLibrary = async () => {
+    setLibraryLoading(true);
+    setBookMessage("");
+    try {
+      const response=await callAlmustaqbal({method:"GET",resource:"jory_library_books"});
+      setLibraryBooks(Array.isArray(response.data)?response.data:[]);
+    } catch(error) {
+      setBookMessage("تعذر تحديث المكتبة: "+(error.message||"خطأ في الاتصال"));
+    } finally { setLibraryLoading(false); }
+  };
+
+  const addLibraryBook = async () => {
+    const title=bookTitle.trim();
+    const url=bookUrl.trim();
+    if(!title || !url) { setBookMessage("أدخل عنوان الكتاب ورابط الوصول إليه."); return; }
+    if(!/^https:\/\//i.test(url)) { setBookMessage("يجب أن يبدأ الرابط بـ https://"); return; }
+    if(!canManageOrganization) { setBookMessage("إضافة المراجع متاحة لمالك المؤسسة أو المدير الإداري فقط."); return; }
+    setBookBusy(true); setBookMessage("");
+    try {
+      await callAlmustaqbal({method:"POST",resource:"jory_library_books",row:{
+        id:"book-"+Date.now()+"-"+Math.random().toString(36).slice(2,8),
+        title,author:bookAuthor.trim(),category:bookCategory.trim()||"عام",
+        description:bookDescription.trim(),source_url:url,
+        access_mode:"external_open_access",license:bookLicense.trim(),
+        is_active:1,updated_at:stamp()
+      }});
+      setBookTitle("");setBookAuthor("");setBookUrl("");setBookDescription("");setBookLicense("");
+      await refreshLibrary();
+      setBookMessage("تمت إضافة المرجع إلى مكتبة المؤسسة.");
+    } catch(error) {
+      setBookMessage("تعذرت إضافة المرجع: "+(error.message||"خطأ في الاتصال"));
+    } finally { setBookBusy(false); }
+  };
+
+  const openLibraryBook = async book => {
+    const url=book?.source_url||book?.file_url;
+    if(!url) { Alert.alert("الرابط غير متاح","لم يُسجّل رابط لهذا المرجع."); return; }
+    try { await Linking.openURL(url); }
+    catch { Alert.alert("تعذر فتح المرجع","تحقق من اتصال الإنترنت أو افتح الرابط من المتصفح."); }
+  };
+  const libraryCategories=["الكل","هندسة التصنيع الغذائي","عمليات التصنيع","حفظ الأغذية","صناعة السكر","الجودة وسلامة الغذاء","التعبئة والتغليف","المختبرات والتحليل"];
+  const visibleLibraryBooks=libraryBooks.filter(book=>{
+    const q=librarySearch.trim().toLowerCase();
+    const matchesCategory=libraryCategory==="الكل" || book.category===libraryCategory;
+    const text=[book.title,book.author,book.category,book.description].join(" ").toLowerCase();
+    return matchesCategory && (!q || text.includes(q));
+  });
+
   const canManageOrganization = OFFLINE_MODE || !isSupabaseConfigured || ["owner","admin"].includes(organizationRole);
   const canOpenScreen = value => {
     if(value==="الإعدادات" || value==="الإدارات" || value==="المطور" || value==="الاتصال بنا" || value==="المكتبة" || DEPARTMENTS.some(([name])=>name===value)) return true;
@@ -1379,42 +1450,53 @@ export default function App() {
     setScreen(value); setName(""); setAmount(""); setQuantity(""); setNote("");
   };
   const header = screen==="الرئيسية" ? <View style={[s.header,s.homeHeader]}>
-    <View style={s.homeHeaderIdentity}>
-      <Text style={s.brand}>جــوري</Text>
-      <Text style={s.homeTagline}>الإدارة الذكية</Text>
-      <Text style={s.tagline}>معامل جوري للصناعات المتعددة</Text>
-    </View>
-    <View style={s.homeLogo}>
-      {BRAND_LOGO ? <Image source={BRAND_LOGO} style={s.logoImage} resizeMode="contain"/> : <Text style={s.logoText}>ج</Text>}
-    </View>
+    <View style={s.homeBrandTop}><View style={s.brandSeal}><Image source={BRAND_LOGO} style={s.brandSealImage} resizeMode="contain"/></View><View style={s.homeHeaderActions}><Text style={s.homeAction}>☰</Text><Text style={s.homeAction}>♧</Text></View></View>
+    <Text style={s.homeCompanyName}>معامل جوري للصناعات المتعددة</Text>
+    <Text style={s.homeEnglishName}>Juri Multipurpose Industries</Text>
+    <Text style={s.homeMotto}>جودة .. إبداع .. تنمية مستدامة</Text>
   </View> : <View style={s.header}>
     <View style={s.headerIdentity}>
       <Text style={s.brand}>جــوري</Text>
       <Text style={s.tagline}>معامل جوري للصناعات المتعددة</Text>
-      <Text style={s.headerMotto}>معاً.. نحو نجاح أكبر</Text>
+      <Text style={s.headerMotto}>جودة .. إبداع .. تنمية مستدامة</Text>
     </View>
-    <View style={s.logo}>
-      {BRAND_LOGO ? <Image source={BRAND_LOGO} style={s.logoImage} resizeMode="contain"/> : <Text style={s.logoText}>ج</Text>}
-    </View>
+    <View style={s.logo}><Image source={BRAND_LOGO} style={s.logoImage} resizeMode="contain"/></View>
   </View>;
 
   const homeTiles = [
-    {title:"الإدارات",subtitle:"إدارات وأقسام المؤسسة",icon:"🏢",target:"الإدارات"},
-    {title:"ملخص الأداء",subtitle:"المؤشرات والنتائج",icon:"📊",target:"ملخص الأداء"},
-    {title:"المعمل",subtitle:"الغذائي والكيميائي",icon:"🔬",target:"المعمل الافتراضي"},
-    {title:"التقارير",subtitle:"التقارير والتحليلات",icon:"📈",target:"التقارير"},
-    {title:"الإعدادات",subtitle:"إعدادات وتخصيص النظام",icon:"⚙️",target:"الإعدادات"},
-    {title:"المكتبة",subtitle:"المراجع والكتب والوثائق",icon:"📚",target:"المكتبة"},
-    {title:"الاتصال بنا",subtitle:"تواصل مباشرة مع المطور",icon:"✉️",target:"الاتصال بنا"},
-    {title:"المطور",subtitle:"بيانات المطور",icon:"👨‍💻",target:"المطور"}
+    {title:"المهام والإدارة",subtitle:"متابعة الأعمال والموظفين",icon:"✓",target:"المهام"},
+    {title:"المخزون والمنتجات",subtitle:"الأصناف وحركة المخازن",icon:"⬡",target:"المخزون"},
+    {title:"الإنتاج والتصنيع",subtitle:"التشغيل والوصفات",icon:"▥",target:"الإنتاج"},
+    {title:"المعمل والجودة",subtitle:"التجارب والفحوصات",icon:"⚗",target:"المعمل الافتراضي"},
+    {title:"التقارير والإحصائيات",subtitle:"الأداء والنتائج",icon:"▤",target:"التقارير"},
+    {title:"الإعدادات",subtitle:"إدارة وتخصيص جوري",icon:"⚙",target:"الإعدادات"}
   ];
-  const home = <View style={s.homeGrid}>
-    {homeTiles.filter(item=>canOpenScreen(item.target)).map(item=><Pressable key={item.target} style={s.homeTile} onPress={()=>go(item.target)}>
-      <View style={s.homeTileTop}><View style={s.homeTileIcon}><Text style={s.homeTileIconText}>{item.icon}</Text></View></View>
-      <Text style={s.homeTileTitle}>{item.title}</Text><Text style={s.homeTileSubtitle}>{item.subtitle}</Text>
-    </Pressable>)}
+  const home = <>
+    <View style={s.homeHero}>
+      <Text style={s.homeHeroTitle}>مرحباً بك في جوري</Text>
+      <Text style={s.homeHeroText}>منصة موحدة لإدارة معامل جوري ومتابعة أعمالها من مكان واحد.</Text>
+      <Pressable onPress={()=>go("ملخص الأداء")} style={s.homeHeroButton}><Text style={s.homeHeroButtonText}>عرض ملخص الأداء ←</Text></Pressable>
+    </View>
+    <View style={s.homeSectionTitle}><Text style={s.homeSectionText}>الخدمات الرئيسية</Text><Text style={s.homeSectionHint}>اختر القسم المطلوب</Text></View>
+    <View style={s.homeGrid}>
+      {homeTiles.filter(item=>canOpenScreen(item.target)).map((item,index)=><Pressable key={item.target} style={s.homeTile} onPress={()=>go(item.target)}>
+        <View style={s.homeTileTop}><View style={s.homeTileIcon}><Text style={s.homeTileIconText}>{item.icon}</Text></View><Text style={s.homeTileNumber}>0{index+1}</Text></View>
+        <Text style={s.homeTileTitle}>{item.title}</Text><Text style={s.homeTileSubtitle}>{item.subtitle}</Text>
+      </Pressable>)}
+    </View>
+    <View style={s.homeStatsCard}>
+      <Text style={s.homeStatsTitle}>نظرة سريعة</Text>
+      <View style={s.homeStatsRow}>
+        <View style={s.homeStat}><Text style={s.homeStatValue}>{(data.stock||[]).length}</Text><Text style={s.homeStatLabel}>أصناف المخزون</Text></View>
+        <View style={s.homeStatDivider}/>
+        <View style={s.homeStat}><Text style={s.homeStatValue}>{(data.sales||[]).length}</Text><Text style={s.homeStatLabel}>عمليات البيع</Text></View>
+        <View style={s.homeStatDivider}/>
+        <View style={s.homeStat}><Text style={s.homeStatValue}>{(data.tasks||[]).filter(t=>t.status!=="مكتملة").length}</Text><Text style={s.homeStatLabel}>مهام مفتوحة</Text></View>
+      </View>
+    </View>
+    <Text style={s.homeClosing}>معامل جوري .. شريكك نحو التميز</Text>
     {operationalError?<Text style={[s.status,{color:C.red,backgroundColor:C.errorBg,padding:10,borderRadius:10}]}>{operationalError}</Text>:null}
-  </View>;
+  </>;
 
   const performanceScreen = <>
     <View style={s.sectionHeading}><Section>مؤشرات الأداء اليومية</Section><Text style={s.dateLabel}>{new Date().toLocaleDateString("ar",{weekday:"long",day:"numeric",month:"long"})}</Text></View>
@@ -1430,22 +1512,37 @@ export default function App() {
   </>;
 
   const libraryScreen = <>
-    <Section>مكتبة جوري العلمية والإدارية</Section>
-    <Text style={s.body}>مساحة موحدة لتنظيم الكتب والمراجع العلمية والمواصفات القياسية وأدلة التشغيل والوثائق الإدارية.</Text>
-    <View style={s.quickGrid}>
-      {[
-        ["📘","مراجع التصنيع الغذائي","الأغذية، العمليات، الهندسة والتقنيات."],
-        ["🧪","مراجع الصناعات الكيميائية","الصابون والمنظفات والكيمياء التطبيقية."],
-        ["📏","المواصفات القياسية","مواصفات المنتجات وطرق الفحص والتحليل."],
-        ["🦺","الجودة والسلامة","أنظمة الجودة وHSE وإجراءات العمل."],
-        ["🏭","التشغيل والصيانة","أدلة التشغيل والصيانة وتحسين العمليات."],
-        ["📂","الوثائق والنماذج","النماذج والسجلات والمستندات المؤسسية."]
-      ].map(([icon,title,description])=><View key={title} style={s.libraryCard}>
-        <Text style={s.libraryIcon}>{icon}</Text><Text style={s.cardTitle}>{title}</Text><Text style={s.hint}>{description}</Text>
-        <Text style={s.libraryEmpty}>لا توجد مراجع مضافة حالياً</Text>
-      </View>)}
+    <Section>مكتبة التصنيع الغذائي</Section>
+    <Text style={s.body}>مراجع وكتب هندسة الأغذية، العمليات الصناعية، حفظ الأغذية، صناعة السكر، الجودة وسلامة الغذاء. تُحفظ بيانات المراجع في قاعدة المستقبل D1، وتُفتح الملفات من روابط الناشرين والمصادر المفتوحة.</Text>
+    <TextInput value={librarySearch} onChangeText={setLibrarySearch} placeholder="ابحث بعنوان الكتاب أو المؤلف أو الموضوع..." placeholderTextColor={C.muted} style={s.input}/>
+    <View style={s.libraryFilters}>
+      {libraryCategories.map(category=><Pressable key={category} onPress={()=>setLibraryCategory(category)} style={[s.libraryFilter,libraryCategory===category&&s.libraryFilterActive]}>
+        <Text style={[s.libraryFilterText,libraryCategory===category&&s.libraryFilterTextActive]}>{category}</Text>
+      </Pressable>)}
     </View>
-    <Card><Text style={s.hint}>هذه هي البنية الأولية للمكتبة. لم تُضف ملفات أو كتب بعد، ولن تُعرض مراجع غير موثقة على أنها مصادر معتمدة.</Text></Card>
+    <View style={s.row}><Text style={s.hint}>{visibleLibraryBooks.length} مرجع</Text><Pressable onPress={refreshLibrary}><Text style={s.linkText}>{libraryLoading?"جارٍ التحديث...":"تحديث المكتبة ↻"}</Text></Pressable></View>
+    {bookMessage?<Text style={s.status}>{bookMessage}</Text>:null}
+    {libraryLoading && libraryBooks.length===0?<ActivityIndicator color={C.brand} style={{margin:18}}/>:null}
+    {!libraryLoading && visibleLibraryBooks.length===0?<Empty>لا توجد مراجع مطابقة. يمكنك إضافة مرجع جديد من المصادر المفتوحة.</Empty>:null}
+    {visibleLibraryBooks.map(book=><Card key={book.id}>
+      <Text style={s.libraryBookCategory}>{book.category||"مرجع علمي"}</Text>
+      <Text style={s.libraryBookTitle}>{book.title}</Text>
+      {book.author?<Text style={s.libraryBookMeta}>المؤلف: {book.author}</Text>:null}
+      {book.description?<Text style={s.body}>{book.description}</Text>:null}
+      {book.license?<Text style={s.hint}>الإتاحة: {book.license}</Text>:null}
+      <Pressable onPress={()=>openLibraryBook(book)} style={s.libraryOpen}><Text style={s.libraryOpenText}>فتح المصدر / تنزيل الكتاب ↗</Text></Pressable>
+    </Card>)}
+    {canManageOrganization?<Card>
+      <Section>إضافة كتاب أو مرجع</Section>
+      <Field label="عنوان الكتاب أو المرجع" value={bookTitle} onChange={setBookTitle} placeholder="مثال: مبادئ هندسة الأغذية"/>
+      <Field label="المؤلف أو الجهة الناشرة" value={bookAuthor} onChange={setBookAuthor} placeholder="اسم المؤلف أو المؤسسة"/>
+      <Field label="التصنيف" value={bookCategory} onChange={setBookCategory}/>
+      <Field label="رابط الكتاب أو ملف PDF" value={bookUrl} onChange={setBookUrl} placeholder="https://..." keyboardType="url" autoCapitalize="none"/>
+      <Field label="وصف مختصر" value={bookDescription} onChange={setBookDescription} placeholder="موضوعات الكتاب وفائدته"/>
+      <Field label="الترخيص أو نوع الإتاحة" value={bookLicense} onChange={setBookLicense} placeholder="مثال: Open Access / Creative Commons"/>
+      <Btn title={bookBusy?"جارٍ الحفظ...":"إضافة إلى المكتبة"} onPress={addLibraryBook} disabled={bookBusy}/>
+      <Text style={s.hint}>أضف روابط قانونية مفتوحة أو روابط مؤسسية تملك حق الوصول إليها. لا تُرفع ملفات PDF إلى خادم جوري حالياً؛ يتم فتحها أو تنزيلها من المصدر الأصلي.</Text>
+    </Card>:null}
   </>;
 
   const contactScreen = <>
@@ -1843,7 +1940,8 @@ export default function App() {
     <Card><Text style={s.cardTitle}>اختر الشكل المناسب لجوري</Text>
       <Text style={s.body}>يتغير مظهر التطبيق على هذا الجهاز فقط، وتظل بيانات العمل كما هي.</Text>
       <View style={s.themeOptions}>{[
-        {id:"green",title:"الأخضر المؤسسي",desc:"المظهر الأساسي",color:"#176B55",bg:"#E7F2EC"},
+        {id:"maroon",title:"هوية جوري الرسمية",desc:"العنابي والذهبي والكريمي",color:"#790D20",bg:"#FFF0E4"},
+        {id:"green",title:"الأخضر المؤسسي",desc:"مظهر بديل",color:"#176B55",bg:"#E7F2EC"},
         {id:"blue",title:"الأزرق الهادئ",desc:"مظهر واضح وعملي",color:"#2459A6",bg:"#E8F0FF"},
         {id:"dark",title:"الوضع الداكن",desc:"مريح في الإضاءة المنخفضة",color:"#45B58E",bg:"#182522"}
       ].map(item=><Pressable key={item.id} onPress={()=>changeAppearance(item.id)} style={[s.themeOption,appearance===item.id&&s.themeOptionSelected]}>
@@ -1851,7 +1949,7 @@ export default function App() {
         <View style={{flex:1}}><Text style={s.cardTitle}>{item.title}</Text><Text style={s.hint}>{item.desc}</Text></View>
         <Text style={[s.themeCheck,{color:item.color}]}>{appearance===item.id?"✓":"○"}</Text>
       </Pressable>)}</View>
-      <Text style={s.status}>المظهر الحالي: {appearance==="green"?"الأخضر المؤسسي":appearance==="blue"?"الأزرق الهادئ":"الوضع الداكن"}</Text>
+      <Text style={s.status}>المظهر الحالي: {appearance==="maroon"?"هوية جوري الرسمية":appearance==="green"?"الأخضر المؤسسي":appearance==="blue"?"الأزرق الهادئ":"الوضع الداكن"}</Text>
     </Card>
     {canManageOrganization ? <>
     <Section>الإعدادات وحالة البيانات</Section>
@@ -1963,11 +2061,11 @@ export default function App() {
 }
 
 const makeStyles = () => StyleSheet.create({
- safe:{flex:1,backgroundColor:C.bg},page:{padding:17,paddingBottom:30},header:{flexDirection:"row",justifyContent:"space-between",alignItems:"center",marginBottom:18,paddingTop:5},headerIdentity:{alignItems:"flex-end"},brand:{fontSize:32,fontWeight:"900",color:C.brand,letterSpacing:0.3},tagline:{fontSize:11,color:C.muted,marginTop:2},headerMotto:{fontSize:10,color:C.brand,fontWeight:"700",marginTop:5},logo:{width:54,height:54,borderRadius:18,backgroundColor:C.logoBg,borderWidth:1,borderColor:C.logoBorder,alignItems:"center",justifyContent:"center"},logoText:{fontSize:27,color:C.brand,fontWeight:"900"},logoImage:{width:44,height:44},homeHeader:{justifyContent:"center",minHeight:104,marginBottom:22,position:"relative"},homeHeaderIdentity:{alignItems:"center",width:"100%"},homeTagline:{fontSize:14,color:C.ink,fontWeight:"800",marginTop:1},homeLogo:{position:"absolute",left:0,top:23,width:48,height:48,borderRadius:16,backgroundColor:C.logoBg,borderWidth:1,borderColor:C.logoBorder,alignItems:"center",justifyContent:"center"},homeGrid:{flexDirection:"row",flexWrap:"wrap",justifyContent:"space-between",marginTop:5},homeTile:{width:"48.5%",minHeight:142,backgroundColor:C.white,borderRadius:20,borderWidth:1,borderColor:C.line,padding:15,marginBottom:12,justifyContent:"space-between",elevation:2},homeTileTop:{flexDirection:"row",justifyContent:"space-between",alignItems:"center"},homeTileNumber:{fontSize:12,color:C.muted,fontWeight:"800"},homeTileIcon:{width:62,height:62,borderRadius:19,backgroundColor:C.pale,alignItems:"center",justifyContent:"center"},homeTileIconText:{fontSize:35},homeTileTitle:{fontSize:16,color:C.ink,fontWeight:"900",textAlign:"right",marginTop:13},homeTileSubtitle:{fontSize:10,color:C.muted,textAlign:"right",marginTop:4},developerIdentity:{alignItems:"center",paddingVertical:12},developerAvatar:{width:76,height:76,borderRadius:25,backgroundColor:C.pale,alignItems:"center",justifyContent:"center",marginBottom:12},developerAvatarText:{fontSize:34,color:C.brand,fontWeight:"900"},developerName:{fontSize:17,color:C.ink,fontWeight:"900"},developerRole:{fontSize:11,color:C.muted,textAlign:"center",marginTop:7},
+ safe:{flex:1,backgroundColor:C.bg},page:{padding:17,paddingBottom:30},header:{flexDirection:"row",justifyContent:"space-between",alignItems:"center",marginBottom:18,paddingTop:5},headerIdentity:{alignItems:"flex-end"},brand:{fontSize:32,fontWeight:"900",color:C.brand,letterSpacing:0.3},tagline:{fontSize:11,color:C.muted,marginTop:2},headerMotto:{fontSize:10,color:C.brand,fontWeight:"700",marginTop:5},logo:{width:54,height:54,borderRadius:18,backgroundColor:C.logoBg,borderWidth:1,borderColor:C.logoBorder,alignItems:"center",justifyContent:"center"},logoText:{fontSize:27,color:C.brand,fontWeight:"900"},logoImage:{width:44,height:44},homeHeader:{justifyContent:"center",minHeight:245,marginBottom:18,position:"relative",backgroundColor:C.hero,borderRadius:28,padding:20,overflow:"hidden",borderWidth:1,borderColor:C.heroBorder},homeBrandTop:{flexDirection:"row",alignItems:"center",justifyContent:"space-between",marginBottom:14},brandSeal:{width:86,height:86,borderRadius:43,borderWidth:2,borderColor:C.gold,alignItems:"center",justifyContent:"center",backgroundColor:C.logoBg},brandSealText:{fontSize:25,fontWeight:"900",color:C.brand},brandSealImage:{width:80,height:80,borderRadius:40},homeHeaderActions:{flexDirection:"row",gap:10},homeAction:{width:42,height:42,borderRadius:14,backgroundColor:"#8B1C2B",color:"#FFF7EE",textAlign:"center",textAlignVertical:"center",fontSize:23,overflow:"hidden"},homeCompanyName:{fontSize:22,fontWeight:"900",color:C.heroText,textAlign:"center",marginTop:7},homeEnglishName:{fontSize:12,color:C.heroSub,textAlign:"center",marginTop:5,letterSpacing:0.5},homeMotto:{alignSelf:"center",marginTop:16,backgroundColor:C.gold,color:"#4B101B",paddingHorizontal:19,paddingVertical:9,borderRadius:22,fontSize:13,fontWeight:"900",overflow:"hidden"},homeHeaderIdentity:{alignItems:"center",width:"100%"},homeTagline:{fontSize:14,color:C.ink,fontWeight:"800",marginTop:1},homeLogo:{position:"absolute",left:0,top:23,width:48,height:48,borderRadius:16,backgroundColor:C.logoBg,borderWidth:1,borderColor:C.logoBorder,alignItems:"center",justifyContent:"center"},homeGrid:{flexDirection:"row",flexWrap:"wrap",justifyContent:"space-between",marginTop:5},homeSectionTitle:{flexDirection:"row",justifyContent:"space-between",alignItems:"center",marginBottom:8,marginTop:4},homeSectionText:{fontSize:17,fontWeight:"900",color:C.ink},homeSectionHint:{fontSize:10,color:C.muted},homeHero:{backgroundColor:C.white,borderRadius:20,borderWidth:1,borderColor:C.line,padding:16,marginBottom:14},homeHeroTitle:{fontSize:18,fontWeight:"900",color:C.brand,textAlign:"right"},homeHeroText:{fontSize:12,color:C.muted,textAlign:"right",lineHeight:20,marginTop:6},homeHeroButton:{alignSelf:"flex-start",backgroundColor:C.brand,borderRadius:18,paddingHorizontal:15,paddingVertical:9,marginTop:12},homeHeroButtonText:{fontSize:11,color:"#FFFFFF",fontWeight:"800"},homeStatsCard:{backgroundColor:C.white,borderWidth:1,borderColor:C.line,borderRadius:20,padding:15,marginTop:7},homeStatsTitle:{fontSize:15,color:C.brand,fontWeight:"900",textAlign:"right",marginBottom:12},homeStatsRow:{flexDirection:"row",alignItems:"center",justifyContent:"space-around"},homeStat:{flex:1,alignItems:"center"},homeStatValue:{fontSize:24,color:C.brand,fontWeight:"900"},homeStatLabel:{fontSize:10,color:C.muted,marginTop:4},homeStatDivider:{width:1,height:42,backgroundColor:C.gold},homeClosing:{fontSize:16,color:C.brand,fontWeight:"900",textAlign:"center",marginTop:17,marginBottom:4},homeTile:{width:"48.5%",minHeight:132,backgroundColor:C.white,borderRadius:20,borderWidth:1,borderColor:C.line,borderBottomWidth:3,borderBottomColor:C.gold,padding:14,marginBottom:11,justifyContent:"space-between",elevation:2},homeTileTop:{flexDirection:"row",justifyContent:"space-between",alignItems:"center"},homeTileNumber:{fontSize:12,color:C.muted,fontWeight:"800"},homeTileIcon:{width:55,height:55,borderRadius:17,backgroundColor:C.pale,alignItems:"center",justifyContent:"center",borderWidth:1,borderColor:C.logoBorder},homeTileIconText:{fontSize:31,color:C.brand,fontWeight:"900"},homeTileTitle:{fontSize:16,color:C.ink,fontWeight:"900",textAlign:"right",marginTop:13},homeTileSubtitle:{fontSize:10,color:C.muted,textAlign:"right",marginTop:4},developerIdentity:{alignItems:"center",paddingVertical:12},developerAvatar:{width:76,height:76,borderRadius:25,backgroundColor:C.pale,alignItems:"center",justifyContent:"center",marginBottom:12},developerAvatarText:{fontSize:34,color:C.brand,fontWeight:"900"},developerName:{fontSize:17,color:C.ink,fontWeight:"900"},developerRole:{fontSize:11,color:C.muted,textAlign:"center",marginTop:7},
  topNav:{flexDirection:"row",justifyContent:"space-between",alignItems:"center",marginBottom:14,paddingVertical:8},back:{color:C.brand,fontWeight:"700"},screenTitle:{fontSize:15,color:C.ink,fontWeight:"800"},hero:{backgroundColor:C.hero,borderRadius:23,padding:20,marginBottom:17,overflow:"hidden",borderWidth:1,borderColor:C.heroBorder},heroTopLine:{flexDirection:"row",justifyContent:"space-between",alignItems:"center",marginBottom:20},heroEyebrow:{color:C.heroEyebrow,fontSize:11,fontWeight:"800"},syncPill:{flexDirection:"row",alignItems:"center",backgroundColor:C.syncPill,borderRadius:20,paddingHorizontal:10,paddingVertical:6},syncDot:{width:7,height:7,borderRadius:4,backgroundColor:C.syncDot,marginRight:6},syncText:{color:C.syncText,fontSize:10,fontWeight:"700"},heroTitle:{color:C.heroText,fontSize:24,fontWeight:"900",textAlign:"right"},heroSub:{color:C.heroSub,textAlign:"right",marginTop:8,fontSize:13},heroCaption:{color:C.heroCaption,fontSize:11,textAlign:"right",marginTop:18},sectionHeading:{flexDirection:"row",alignItems:"center",justifyContent:"space-between",marginTop:2},dateLabel:{fontSize:10,color:C.muted,marginTop:13},dashboardGrid:{flexDirection:"row",flexWrap:"wrap",justifyContent:"space-between",marginBottom:5},dashboardMetric:{width:"48.5%",backgroundColor:C.white,borderRadius:17,borderWidth:1,borderColor:C.line,padding:14,marginBottom:10,minHeight:100,justifyContent:"center"},metricFoot:{fontSize:10,color:C.muted,textAlign:"right",marginTop:6},activityCount:{fontSize:10,color:C.muted,marginTop:13},activityRow:{flexDirection:"row",alignItems:"center",paddingVertical:12,borderBottomWidth:1,borderBottomColor:C.line},activityLast:{borderBottomWidth:0},activityIconWrap:{width:38,height:38,borderRadius:13,backgroundColor:C.pale,alignItems:"center",justifyContent:"center",marginRight:10},activityIcon:{fontSize:18},activityDetails:{flex:1},activityTitle:{fontSize:12,color:C.ink,fontWeight:"800",textAlign:"right"},activityMeta:{fontSize:10,color:C.muted,textAlign:"right",marginTop:4},activityAmount:{fontSize:11,color:C.brand,fontWeight:"900",marginLeft:8},trustHeading:{flexDirection:"row",alignItems:"center",gap:10},trustIcon:{fontSize:26},trustStats:{flexDirection:"row",alignItems:"center",justifyContent:"space-between",marginVertical:14},trustStatus:{color:C.brand,backgroundColor:C.pale,borderRadius:20,overflow:"hidden",paddingHorizontal:10,paddingVertical:6,fontSize:10,fontWeight:"800"},disclaimer:{fontSize:9,color:C.muted,textAlign:"center",marginTop:2,marginBottom:8},
  section:{fontSize:16,color:C.ink,fontWeight:"900",textAlign:"right",marginTop:13,marginBottom:10},metrics:{flexDirection:"row",gap:9,marginBottom:9},card:{backgroundColor:C.white,borderWidth:1,borderColor:C.line,borderRadius:18,padding:16,marginBottom:11},metricLabel:{color:C.muted,fontSize:11,textAlign:"right"},metricValue:{fontSize:17,color:C.ink,fontWeight:"800",textAlign:"right",marginTop:8},bigValue:{fontSize:25,fontWeight:"900",textAlign:"right",marginTop:7},hint:{fontSize:10,color:C.muted,textAlign:"right",marginTop:6,lineHeight:16},cardTitle:{fontSize:14,fontWeight:"800",color:C.ink,textAlign:"right"},body:{fontSize:12,color:C.muted,textAlign:"right",lineHeight:20,marginTop:7},status:{color:C.brand,fontSize:11,fontWeight:"800",textAlign:"right",marginTop:9},
  quickGrid:{flexDirection:"row",flexWrap:"wrap",gap:9,marginBottom:6},
- departmentGrid:{flexDirection:"row",flexWrap:"wrap",justifyContent:"space-between",marginTop:8},departmentCard:{width:"48.5%",minHeight:132,backgroundColor:C.white,borderWidth:1,borderColor:C.line,borderRadius:18,padding:13,marginBottom:10,alignItems:"flex-end",justifyContent:"space-between",overflow:"hidden"},departmentIcon:{width:42,height:42,borderRadius:14,backgroundColor:C.pale,alignItems:"center",justifyContent:"center",alignSelf:"flex-end"},departmentIconText:{fontSize:22},departmentCardTitle:{fontSize:12,color:C.ink,fontWeight:"900",textAlign:"right",marginTop:9},departmentCardMeta:{fontSize:10,color:C.brand,fontWeight:"700",textAlign:"right",marginTop:4},libraryCard:{width:"48%",backgroundColor:C.white,borderRadius:17,padding:13,borderWidth:1,borderColor:C.line,minHeight:150,justifyContent:"flex-start"},libraryIcon:{fontSize:28,marginBottom:9},libraryEmpty:{fontSize:10,color:C.muted,textAlign:"right",marginTop:12},contactIcon:{width:64,height:64,borderRadius:20,backgroundColor:C.pale,alignSelf:"center",alignItems:"center",justifyContent:"center",marginBottom:12},contactIconText:{fontSize:34},contactEmail:{fontSize:15,color:C.brand,fontWeight:"900",textAlign:"center",marginTop:12},departmentCardNumber:{position:"absolute",left:11,bottom:9,fontSize:20,color:C.line,fontWeight:"900"},
+ departmentGrid:{flexDirection:"row",flexWrap:"wrap",justifyContent:"space-between",marginTop:8},departmentCard:{width:"48.5%",minHeight:132,backgroundColor:C.white,borderWidth:1,borderColor:C.line,borderRadius:18,padding:13,marginBottom:10,alignItems:"flex-end",justifyContent:"space-between",overflow:"hidden"},departmentIcon:{width:42,height:42,borderRadius:14,backgroundColor:C.pale,alignItems:"center",justifyContent:"center",alignSelf:"flex-end"},departmentIconText:{fontSize:22},departmentCardTitle:{fontSize:12,color:C.ink,fontWeight:"900",textAlign:"right",marginTop:9},departmentCardMeta:{fontSize:10,color:C.brand,fontWeight:"700",textAlign:"right",marginTop:4},libraryCard:{width:"48%",backgroundColor:C.white,borderRadius:17,padding:13,borderWidth:1,borderColor:C.line,minHeight:150,justifyContent:"flex-start"},libraryIcon:{fontSize:28,marginBottom:9},libraryEmpty:{fontSize:10,color:C.muted,textAlign:"right",marginTop:12},libraryFilters:{flexDirection:"row",flexWrap:"wrap",gap:7,marginVertical:12},libraryFilter:{paddingVertical:7,paddingHorizontal:10,borderRadius:18,backgroundColor:C.white,borderWidth:1,borderColor:C.line},libraryFilterActive:{backgroundColor:C.pale,borderColor:C.brand},libraryFilterText:{fontSize:10,color:C.muted},libraryFilterTextActive:{color:C.brand,fontWeight:"800"},libraryBookCategory:{fontSize:10,color:C.brand,fontWeight:"800",textAlign:"right"},libraryBookTitle:{fontSize:15,color:C.ink,fontWeight:"900",textAlign:"right",marginTop:7},libraryBookMeta:{fontSize:10,color:C.muted,textAlign:"right",marginTop:6},libraryOpen:{marginTop:12,backgroundColor:C.pale,borderWidth:1,borderColor:C.softBorder,borderRadius:11,padding:12,alignItems:"center"},libraryOpenText:{fontSize:11,color:C.brand,fontWeight:"900"},linkText:{fontSize:10,color:C.brand,fontWeight:"800"},contactIcon:{width:64,height:64,borderRadius:20,backgroundColor:C.pale,alignSelf:"center",alignItems:"center",justifyContent:"center",marginBottom:12},contactIconText:{fontSize:34},contactEmail:{fontSize:15,color:C.brand,fontWeight:"900",textAlign:"center",marginTop:12},departmentCardNumber:{position:"absolute",left:11,bottom:9,fontSize:20,color:C.line,fontWeight:"900"},
  themeOptions:{gap:9,marginTop:12},themeOption:{flexDirection:"row",alignItems:"center",gap:11,borderWidth:1,borderColor:C.line,borderRadius:14,padding:10,backgroundColor:C.bg},themeOptionSelected:{borderColor:C.brand,borderWidth:2},themeSwatch:{width:58,height:48,borderRadius:10,borderWidth:1,justifyContent:"center",padding:7,gap:5},themeSwatchBar:{height:7,borderRadius:5,width:"100%"},themeSwatchLine:{height:4,borderRadius:4,width:"65%",opacity:0.7},themeCheck:{fontSize:20,fontWeight:"900"},quick:{width:"48%",backgroundColor:C.white,borderRadius:17,padding:12,borderWidth:1,borderColor:C.line,minHeight:91,justifyContent:"space-between"},quickIconWrap:{width:38,height:38,borderRadius:13,backgroundColor:C.pale,alignItems:"center",justifyContent:"center"},quickIcon:{fontSize:20},quickTitle:{fontSize:11,color:C.ink,fontWeight:"800",textAlign:"right",marginTop:8},quickArrow:{position:"absolute",left:12,bottom:12,fontSize:20,color:C.arrow},
  department:{flexDirection:"row",alignItems:"center",backgroundColor:C.white,borderRadius:12,borderWidth:1,borderColor:C.line,padding:12,marginBottom:7},deptIcon:{fontSize:18,marginRight:8},deptName:{flex:1,textAlign:"right",color:C.ink,fontWeight:"700",fontSize:12},chevron:{fontSize:22,color:C.muted,marginLeft:8},
  field:{marginBottom:12},label:{fontSize:11,color:C.ink,fontWeight:"700",textAlign:"right",marginBottom:6},input:{backgroundColor:C.inputBg,borderWidth:1,borderColor:C.inputLine,borderRadius:12,paddingHorizontal:13,paddingVertical:12,textAlign:"right",fontSize:13,color:C.ink},btn:{backgroundColor:C.brand,padding:14,borderRadius:13,alignItems:"center",marginTop:5},btnText:{color:C.onBrand,fontWeight:"800",fontSize:13},btnSecondary:{backgroundColor:C.pale,borderWidth:1,borderColor:C.softBorder},btnSecondaryText:{color:C.brand},
