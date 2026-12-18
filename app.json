@@ -1,24 +1,24 @@
 {
   "expo": {
-    "name": "جوري - الإدارة الذكية",
+    "name": "هندسة التصنيع الغذائي",
     "slug": "mohmedballa",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
     "android": {
       "package": "com.jourilabs.smartmanagement",
-      "versionCode": 1,
+      "versionCode": 2,
       "permissions": [
         "android.permission.READ_CONTACTS"
       ],
       "adaptiveIcon": {
         "foregroundImage": "./assets/jory-logo.jpg",
-        "backgroundColor": "#FFF8F0"
+        "backgroundColor": "#E8F8EC"
       }
     },
     "extra": {
-      "appPurpose": "إدارة معامل جوري للصناعات المتعددة",
+      "appPurpose": "إدارة عمليات هندسة التصنيع الغذائي لمعامل جوري للصناعات المتعددة",
       "supabaseUrl": "https://auxoehfzccqdouimaiyh.supabase.co",
       "supabasePublishableKey": "sb_publishable_xnGL7WDBgePV3QMovFQE6Q_yPxmXi8a",
       "eas": {
@@ -29,7 +29,7 @@
       [
         "expo-contacts",
         {
-          "contactsPermission": "يسمح تطبيق جوري بقراءة جهات الاتصال على هاتفك عند طلبك ذلك."
+          "contactsPermission": "يسمح تطبيق هندسة التصنيع الغذائي بقراءة جهات الاتصال على هاتفك عند طلبك ذلك."
         }
       ]
     ],
@@ -37,7 +37,7 @@
     "splash": {
       "image": "./assets/jory-logo.jpg",
       "resizeMode": "contain",
-      "backgroundColor": "#FFF8F0"
+      "backgroundColor": "#E8F8EC"
     }
   }
 }
